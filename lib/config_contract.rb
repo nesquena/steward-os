@@ -231,7 +231,8 @@ module ConfigContract
 
     (cfg_leaves - tpl_leaves).sort.each do |path|
       next if SCHEDULE_KEYS.include?(path)
-      next if path == RESERVED_KEY || strict_descendant_of?(path, RESERVED_KEY)
+      # The leaf walk stops at the reserved key, so its leaf is the key itself.
+      next if path == RESERVED_KEY
       # `path` plays the leaves role here, `t` the path role: this asks whether
       # `path` sits at or below some template leaf, the mirror image of
       # covered?'s documented "template-empty/config-populated" direction above.

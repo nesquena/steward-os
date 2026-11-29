@@ -450,6 +450,11 @@ class ExtensionsTest < Minitest::Test
     assert_includes errors_for('extensionsx' => { 'a' => 1 }).map(&:rule), :unknown_key
   end
 
+  def test_a_literal_dotted_top_level_key_stays_unknown
+    assert_includes errors_for('extensions.foo' => 1).map(&:rule), :unknown_key
+    assert_includes errors_for('extensions[0]' => { 'a' => 1 }).map(&:rule), :unknown_key
+  end
+
   def test_parse_rules_still_apply_inside_extensions
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'config.yaml')
