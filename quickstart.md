@@ -89,7 +89,8 @@ the repo).
 - **Pin:** read steward-os from a local checkout pinned to a commit. Record the sha somewhere durable,
   such as next to your config.
 - **State paths** outside the repo are absolute, so `bin/config-lint` can't tell whether they are
-  private and warns about them. That is expected here: check the privacy yourself.
+  private. It warns about the index and capture paths when capture or a public-writing job is on,
+  and says nothing about the rest (such as `trust.ledger_path`): check the privacy of each yourself.
 - **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail the
   lint as unknown keys. Skills never read it, and nothing in it may change an autonomy band, a gate or a
   safety setting.
