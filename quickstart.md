@@ -83,8 +83,8 @@ The alternative to copying skills in: add nothing to the stewarded repo. `config
 agent's state store live on your machine, which fits the rule in step 3 (config on trunk or outside
 the repo).
 
-- **Skills:** load them from a user-level skills directory (in Claude Code, `~/.claude/skills/`), or
-  symlink that directory to the checkout's `skills/`. A runtime with no skill loader uses the rules-file
+- **Skills:** load them from a user-level skills directory (in Claude Code, `~/.claude/skills/`): copy
+  the checkout's `skills/*` directories in, or symlink each one so it follows the pin. A runtime with no skill loader uses the rules-file
   approach above.
 - **Pin:** read steward-os from a local checkout pinned to a commit. Record the sha somewhere durable,
   such as next to your config.
