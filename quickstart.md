@@ -81,7 +81,8 @@ each session, that file does the loader's job and carries the session's standing
 
 The alternative to copying skills in: add nothing to the stewarded repo. `config.yaml` and the
 agent's state store live on your machine, which fits the rule in step 3 (config on trunk or outside
-the repo).
+the repo). When you run the setup interview, tell the agent where on your machine to write
+`config.yaml`, or it may write it into the project.
 
 - **Skills:** load them from a user-level skills directory (in Claude Code, `~/.claude/skills/`): copy
   the checkout's `skills/*` directories in, or symlink each one so it follows the pin. A runtime with no skill loader uses the rules-file
