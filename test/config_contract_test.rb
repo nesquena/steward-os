@@ -450,6 +450,16 @@ class ExtensionsTest < Minitest::Test
     assert_includes errors_for('extensionsx' => { 'a' => 1 }).map(&:rule), :unknown_key
   end
 
+  # A gate-shaped key under extensions must not reach any rule: the same
+  # violations come back with and without it.
+  def test_band_shaped_contents_change_no_rule_outcome
+    mimic = { 'autonomy' => { 'pr_merge' => 'A' }, 'not_applicable' => ['trust'],
+              'secrets' => { 'execute_contributor_code' => true } }
+    plain = ConfigContract.check(config: green, template: template).map(&:to_line)
+    with = ConfigContract.check(config: green.merge('extensions' => mimic), template: template).map(&:to_line)
+    assert_equal plain, with
+  end
+
   def test_a_literal_dotted_top_level_key_stays_unknown
     assert_includes errors_for('extensions.foo' => 1).map(&:rule), :unknown_key
     assert_includes errors_for('extensions[0]' => { 'a' => 1 }).map(&:rule), :unknown_key
