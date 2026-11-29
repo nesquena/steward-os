@@ -103,6 +103,8 @@ gates at once. To bump:
    the new sha (it checks against that commit's template).
 3. Fix what it reports.
 4. Move the pinned checkout to the new sha, pausing the scheduler during the move, and record the new sha.
+5. Refresh the skills: re-copy them, or add a link for each new skill and remove the link for each
+   deleted one. Copies and missing links do not follow the pin.
 
 **Publishing a package from this repo?** Keep Steward's files out of the package manifest. A file
 list built from a Git pathspec such as `git ls-files '*.md'` matches in subdirectories too, so it
