@@ -21,7 +21,7 @@ this is the on-ramp: read the model, wire the config, run one loop by hand, then
   The examples use a GitHub repository and the `gh` CLI. Your tracker and host can differ.
   With `gh`, check that it is authenticated (`gh auth status`).
 - Ruby, to run `bin/config-lint` from the steward-os checkout.
-- **Steward checked out locally** (`git clone https://github.com/nesquena/steward-os`) — you'll copy its skills in step 2.
+- **Steward checked out locally** (`git clone https://github.com/nesquena/steward-os`) — you'll copy its skills in, or load them from it, in step 2.
 - An open issue or PR you can practice on.
 
 You do **not** need any autonomy, scheduled jobs, or a chat integration to start. Those come later,
@@ -42,7 +42,8 @@ yet.
 ## 2. Get the skills into your repo
 
 Put Steward's loadable procedures where your agent discovers skills. In Claude Code that's
-`.claude/skills/`:
+`.claude/skills/`. (To add nothing to your repo, see
+[operator-side: nothing in your repo](#operator-side-nothing-in-your-repo).)
 
 ```bash
 # from your project root, with steward-os checked out alongside it
@@ -75,6 +76,32 @@ each session, that file does the loader's job and carries the session's standing
 7. at every level: code from a pull request you can't confirm as trusted doesn't run unless
    `config.yaml` turns that on, and then only in a sandbox
    ([the sandbox](docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution)).
+
+### Operator-side: nothing in your repo
+
+The alternative to copying skills in: add nothing to the stewarded repo. `config.yaml` and the
+agent's state store live on your machine, which fits the rule in step 3 (config on trunk or outside
+the repo).
+
+- **Skills:** load them from a user-level skills directory (in Claude Code, `~/.claude/skills/`), or
+  symlink that directory to the checkout's `skills/`. A runtime with no skill loader uses the rules-file
+  approach above.
+- **Pin:** read steward-os from a local checkout pinned to a commit. Record the sha somewhere durable,
+  such as next to your config.
+- **State paths** outside the repo are absolute, so `bin/config-lint` can't tell whether they are
+  private and warns about them. That is expected here: check the privacy yourself.
+- **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail the
+  lint as unknown keys. Skills never read it, and nothing in it may change an autonomy band, a gate or a
+  safety setting.
+
+Bumping the pin moves the checkout to a newer commit, which changes every skill, the template and the
+gates at once. To bump:
+1. Read what changed: `git diff --stat <old>..<new>` for the whole picture, then
+   `git diff <old>..<new> -- skills setup docs/reference lib`.
+2. Run the new commit's `bin/config-lint` against your config, from a second checkout or worktree at
+   the new sha (it checks against that commit's template).
+3. Fix what it reports.
+4. Move the pinned checkout to the new sha, pausing the scheduler during the move, and record the new sha.
 
 **Publishing a package from this repo?** Keep Steward's files out of the package manifest. A file
 list built from a Git pathspec such as `git ls-files '*.md'` matches in subdirectories too, so it
