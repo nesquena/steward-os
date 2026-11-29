@@ -98,7 +98,7 @@ the repo).
 Bumping the pin moves the checkout to a newer commit, which changes every skill, the template and the
 gates at once. To bump:
 1. Read what changed: `git diff --stat <old>..<new>` for the whole picture, then
-   `git diff <old>..<new> -- skills setup docs/reference lib`.
+   `git diff <old>..<new> -- skills setup docs lib bin`.
 2. Run the new commit's `bin/config-lint` against your config, from a second checkout or worktree at
    the new sha (it checks against that commit's template).
 3. Fix what it reports.
