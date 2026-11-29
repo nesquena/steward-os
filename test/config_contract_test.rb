@@ -32,6 +32,11 @@ class ExtractKeyPathsTest < Minitest::Test
     assert_equal %w[labels.area.map], paths(node)
   end
 
+  def test_walk_stops_at_extensions
+    node = { 'extensions' => { 'foo' => { 'bar' => 1 } } }
+    assert_equal %w[extensions], paths(node)
+  end
+
   def test_opaque_list_stays_shallow_for_size_buckets
     node = { 'labels' => { 'size' => { 'buckets' => { 'S' => 50, 'XL' => nil } } } }
     assert_equal %w[labels.size.buckets], paths(node)
@@ -405,6 +410,57 @@ class ShapeTest < Minitest::Test
 end
 
 # --- Phase 2: types ---
+class ExtensionsTest < Minitest::Test
+  TEMPLATE_PATH = File.expand_path('../setup/config.template.yaml', __dir__)
+
+  def template
+    ConfigContract::Extract.load(TEMPLATE_PATH)
+  end
+
+  def green
+    ConfigContract::Extract.load(File.join(FIXTURE_ROOT, 'green-enabled.yaml'))
+  end
+
+  def errors_for(extra)
+    ConfigContract.check(config: green.merge(extra), template: template)
+                  .select { |v| v.severity == :error }
+  end
+
+  def test_green_fixture_alone_is_clean
+    assert_empty errors_for({})
+  end
+
+  def test_nested_mapping_is_accepted
+    assert_empty errors_for('extensions' => { 'foo' => { 'bar' => 1 } })
+  end
+
+  def test_null_and_empty_mapping_are_accepted
+    assert_empty errors_for('extensions' => nil)
+    assert_empty errors_for('extensions' => {})
+  end
+
+  def test_scalar_is_a_type_error_not_an_unknown_key
+    errs = errors_for('extensions' => 5)
+    assert(errs.any? { |v| v.rule == :type_mapping && v.key == 'extensions' }, errs.inspect)
+    refute(errs.any? { |v| v.rule == :unknown_key }, errs.inspect)
+  end
+
+  def test_typos_stay_unknown_keys
+    assert_includes errors_for('extension' => { 'a' => 1 }).map(&:rule), :unknown_key
+    assert_includes errors_for('extensionsx' => { 'a' => 1 }).map(&:rule), :unknown_key
+  end
+
+  def test_parse_rules_still_apply_inside_extensions
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'config.yaml')
+      File.write(path, File.read(File.join(FIXTURE_ROOT, 'green-enabled.yaml')) +
+                       "extensions:\n  foo: 1\n  foo: 2\n")
+      rules = ConfigContract.check_file(path, template: template).map(&:rule)
+      assert_includes rules, :duplicate_key
+    end
+  end
+end
+
 class TypeTest < Minitest::Test
   def base
     {

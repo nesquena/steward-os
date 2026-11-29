@@ -206,6 +206,10 @@ module ConfigContract
                   message: 'semantic invariants NOT evaluated — fix the errors above and re-run')
   end
 
+  # The one reserved top-level key: runtime-owned settings the shape check
+  # skips. Parse rules still apply inside it.
+  RESERVED_KEY = 'extensions'
+
   # `leaf` sits strictly beneath `ancestor` in the path namespace.
   def self.strict_descendant_of?(leaf, ancestor)
     leaf.start_with?("#{ancestor}.") || leaf.start_with?("#{ancestor}[")
@@ -227,6 +231,7 @@ module ConfigContract
 
     (cfg_leaves - tpl_leaves).sort.each do |path|
       next if SCHEDULE_KEYS.include?(path)
+      next if path == RESERVED_KEY || strict_descendant_of?(path, RESERVED_KEY)
       # `path` plays the leaves role here, `t` the path role: this asks whether
       # `path` sits at or below some template leaf, the mirror image of
       # covered?'s documented "template-empty/config-populated" direction above.
@@ -391,6 +396,11 @@ module ConfigContract
       next if value.is_a?(Array) && value.all? { |e| e.is_a?(String) && !blank?(e) }
 
       violations << type_error(:type_string_array, path, value, 'an array of non-blank strings')
+    end
+
+    ext = config[RESERVED_KEY]
+    if config.key?(RESERVED_KEY) && !ext.nil? && !ext.is_a?(Hash)
+      violations << type_error(:type_mapping, RESERVED_KEY, ext, 'a mapping of runtime-owned settings')
     end
 
     violations + repository_violations(config) + job_type_violations(config)
@@ -1107,8 +1117,10 @@ module ConfigContract
   module Extract
     # Subtrees whose keys are adopter-defined (path globs, title prefixes, bucket
     # names). Descending would report every adopter's own keys as unknown.
-    # Documented cost: a typo inside one of these goes unchecked.
+    # Documented cost: a typo inside one of these goes unchecked. `extensions`
+    # is the reserved runtime-owned key: its contents are not validated.
     OPAQUE_SUBTREES = %w[
+      extensions
       labels.area.map
       labels.type.map
       labels.size.buckets

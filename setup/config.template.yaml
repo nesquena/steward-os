@@ -152,3 +152,9 @@ scheduled_jobs:                 # start with a few; add as you climb the autonom
                                 # Must not be a public channel if the index it digests can hold a
                                 # diverted vuln (level-3 fallback) — a digest would republish it.
     alarms_to: ""               # independent human route; REQUIRED when issue_capture is enabled
+
+# Reserved optional key, shown commented: the template lists real keys only.
+# extensions: {}                # runtime-owned settings for whatever runs the agent. The shape check
+#                               # skips it; parse rules (duplicate keys etc.) still apply. Skills never
+#                               # read it. A runtime must not read an autonomy band, a gate or a safety
+#                               # setting from it, and the lint cannot check that.
