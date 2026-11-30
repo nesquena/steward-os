@@ -28,7 +28,10 @@ and produces the project's `config.yaml` from the
 4. **Write `config.yaml`** from the template with the collected answers. Validate it parses, then run
    `bin/config-lint` on it from the steward-os checkout (the quickstart copies only `skills/`, so
    name the checkout path). If a `config.yaml` already exists, keep its top-level `extensions:` block
-   exactly as it is; a lint error inside that block is a TODO for the human, not an edit. The lint needs Ruby. A lint that can't run becomes a TODO, never a pass.
+   exactly as it is; a lint error inside that block is the human's to fix, not an edit. An error
+   there can stop the lint before it checks the rest of the file, so show the human the whole lint
+   output and re-run once they fix the block. The lint needs Ruby. A lint that can't run becomes a
+   TODO, never a pass.
 5. **Emit a TODO list** of skipped sections and a **recommended starting job set** based on the
    autonomy posture (conservative default: scoreboard + digests at Level 2; nothing public-writing
    until a watchdog exists). If Section 0 left `scoreboard-refresh` disabled for want of a location,
@@ -48,8 +51,9 @@ and produces the project's `config.yaml` from the
 
 ## Verification
 - `config.yaml` exists and parses.
-- `bin/config-lint` exits 0 on it, or its failure to run is a TODO, or its only errors sit inside a
-  kept `extensions:` block and are a TODO.
+- `bin/config-lint` exits 0 on it, or its failure to run is a TODO. A lint that ran and stopped
+  (`could not read`, or `semantic invariants NOT evaluated`) did not run the remaining checks: that
+  is not a pass, wherever the error sits, including inside a kept `extensions:` block.
 - Every block the human confirmed as not applicable is listed under `not_applicable` and is deleted
   or `{}`.
 - Every required section is filled or explicitly marked TODO.

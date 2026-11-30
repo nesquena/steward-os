@@ -90,8 +90,10 @@ the repo). When you run the setup interview, tell the agent where on your machin
 - **Pin:** read steward-os from a local checkout pinned to a commit. Record the sha somewhere durable,
   such as next to your config.
 - **State paths** outside the repo are absolute, so `bin/config-lint` can't tell whether they are
-  private. It warns about the index and capture paths when capture or a public-writing job is on,
-  and says nothing about the rest (such as `trust.ledger_path`): check the privacy of each yourself.
+  private. It warns about the index and the capture or divert destinations only when `issue_capture`
+  is enabled or marked not applicable, or an announcements or issue-autoclose job is on. It says
+  nothing for other public-writing jobs (such as label-sync) or other paths (such as
+  `trust.ledger_path`): check the privacy of each yourself.
 - **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail the
   lint as unknown keys. Skills never read it, and nothing in it may change an autonomy band, a gate or a
   safety setting.
@@ -99,7 +101,7 @@ the repo). When you run the setup interview, tell the agent where on your machin
 Bumping the pin moves the checkout to a newer commit, which changes every skill, the template and the
 gates at once. To bump:
 1. Read what changed: `git diff --stat <old>..<new>` for the whole picture, then
-   `git diff <old>..<new> -- skills setup docs lib bin`.
+   `git diff <old>..<new> -- skills setup docs lib bin quickstart.md`.
 2. Run the new commit's `bin/config-lint` against your config, from a second checkout or worktree at
    the new sha (it checks against that commit's template).
 3. Fix what it reports.
