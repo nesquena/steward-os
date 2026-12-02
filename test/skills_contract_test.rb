@@ -386,7 +386,7 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'one that sees it after acking stops and replies with what it already did.'
     assert_includes agents, 'never carries the old one forward.'
     assert_includes agents, 'only a record the host attributes to the sender\'s account'
-    assert_includes agents, 'it must fail closed on holds: a hold its sender may still mean keeps blocking, ' \
+    assert_includes agents, 'it must fail closed on holds: a hold keeps blocking, ' \
                             'whatever its signature reads and across key changes'
     assert_includes agents, 'the actor runs that holds check for the exact version and acts only on a pass'
     assert_includes agents, 'each agent whose approval the step needs has released that exact version against the ' \
@@ -394,9 +394,13 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'A key change never drops a [hold](#gating-each-others-irreversible-steps): where ' \
                             'accepting the new key would stop the channel counting the old key\'s mail, first ask ' \
                             'the sender to re-send each hold it still means'
-    assert_includes agents, 'until that sender\'s latest counted record on the item is a release of the exact version'
+    assert_includes agents, 'until that sender\'s latest counted record on the item, recorded after the hold in the ' \
+                            'channel\'s own order, is a release of the exact version'
+    assert_includes agents, 'keep treating every item it held as held until that sender\'s latest counted record on the ' \
+                            'item, recorded after the hold, is a release of the exact version'
+    assert_includes agents, 'or one nobody can clear, goes to the human'
     assert_includes agents, 'where the check falls short of this, it applies the rule by hand on top'
-    assert_includes agents, 'only a release has to [check out](#the-channel)'
+    assert_includes agents, 'only a release has to verify'
     assert_includes agents, 'counts as a release, never'
     assert_includes agents, 'both as full IDs'
     assert_includes agents, 'It covers only the item it names, and it never becomes a'
