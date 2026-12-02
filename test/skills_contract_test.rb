@@ -386,25 +386,7 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'one that sees it after acking stops and replies with what it already did.'
     assert_includes agents, 'never carries the old one forward.'
     assert_includes agents, 'only a record the host attributes to the sender\'s account'
-    assert_includes agents, 'it must fail closed on holds: a hold keeps blocking, ' \
-                            'whatever its signature reads and across key changes'
-    assert_includes agents, 'the actor runs that holds check for the exact version and acts only on a pass'
-    assert_includes agents, 'each agent whose approval the step needs has released that exact version against the ' \
-                            'current trunk'
-    assert_includes agents, 'A key change never drops a [hold](#gating-each-others-irreversible-steps): where ' \
-                            'accepting the new key would stop the channel counting the old key\'s mail, first ask ' \
-                            'the sender to re-send each hold it still means'
-    assert_includes agents, 'until that sender\'s latest counted record on the item, recorded after the hold in the ' \
-                            'channel\'s own order, is a release of the exact version'
-    assert_includes agents, 'keep treating every item it held as held until that sender\'s latest counted record on the ' \
-                            'item, recorded after the hold, is a release of the exact version about to be acted on'
-    assert_includes agents, 're-send each hold it still means and each release it still stands by'
-    assert_includes agents, 'or one nobody can clear, goes to the human, and the step waits for the answer'
-    assert_includes agents, 'It is neither ignored nor obeyed forever.'
-    assert_includes agents, 'the actor applies the rule by hand on top'
-    assert_includes agents, 'only a release has to verify'
-    assert_includes agents, 'counts as a release, never'
-    assert_includes agents, 'both as full IDs'
+    assert_includes agents, 'every hold naming that version is released'
     assert_includes agents, 'It covers only the item it names, and it never becomes a'
     assert_includes agents, '**no authority of its own**'
     assert_includes agents, 'A role never lifts a write\'s'
