@@ -129,8 +129,9 @@ The system can't screen PRs/issues for fit without knowing what "fits."
 6. **What's your philosophy veto?** The qualities that disqualify a change even if it's well-built
    (e.g. "we are single-user not multi-tenant," "elegant not gimmicky"). → drives the
    [PR fit screen](../docs/lifecycle/pr-lifecycle.md#0-fit--scope-screen).
-7. **What bypasses the scope gate?** (Default: bug/security/reliability fixes on already-shipped
-   features. Confirm or adjust.)
+7. **What bypasses the scope gate?** (Default: bug and reliability fixes on already-shipped features,
+   once the failure is confirmed on the trunk; a security fix goes to the vulnerability divert first.
+   Confirm or adjust.)
 
 ## Section 3 — Chat & community *(optional)*
 8. **Do you have a chat community?** (Discord/Slack/etc.) If yes: which platform, which channels

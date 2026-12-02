@@ -200,13 +200,14 @@ When one agent must approve before another merges, tags or publishes:
 
 - **Holds and releases on exact versions.** The gating agent sends a hold naming the item and the
   version it's still reviewing, and a release naming the exact version it approves and the trunk SHA
-  it was gated against. Right before acting, the actor checks that a release names the exact version it
-  is about to act on, that the release's trunk SHA is the current trunk, and that every agent with a hold or
-  release on the item has, as its latest record on the item, a release of that exact version. After a push or
+  it was gated against. Right before acting, the actor runs the channel's holds check for the exact version
+  it is about to act on and acts only on a pass; where the channel has no such check, it applies the
+  channel's hold protocol by hand. It also confirms that each agent whose approval the step needs has
+  released that exact version, and that every release it counts names the current trunk SHA. After a push or
   a moved trunk no release matches, so the actor waits for a new one and never carries the old one forward.
   A release lifts a hold and nothing else: the gate, the
   band and the merge call stay as the rules above name. *On a signed channel,* only verified signatures
-  count; *on an unsigned one,* only a record the host attributes to the sender's account (who posted
+  count as a release; *on an unsigned one,* only a record the host attributes to the sender's account (who posted
   the comment, who pushed the commit), read from the channel, never a name in the message or a
   commit's author field.
 - **Verdicts name the exact head**, and void as
