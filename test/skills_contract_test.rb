@@ -397,9 +397,11 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'until that sender\'s latest counted record on the item, recorded after the hold in the ' \
                             'channel\'s own order, is a release of the exact version'
     assert_includes agents, 'keep treating every item it held as held until that sender\'s latest counted record on the ' \
-                            'item, recorded after the hold, is a release of the exact version'
-    assert_includes agents, 'or one nobody can clear, goes to the human'
-    assert_includes agents, 'where the check falls short of this, it applies the rule by hand on top'
+                            'item, recorded after the hold, is a release of the exact version about to be acted on'
+    assert_includes agents, 're-send each hold it still means and each release it still stands by'
+    assert_includes agents, 'or one nobody can clear, goes to the human, and the step waits for the answer'
+    assert_includes agents, 'It is neither ignored nor obeyed forever.'
+    assert_includes agents, 'the actor applies the rule by hand on top'
     assert_includes agents, 'only a release has to verify'
     assert_includes agents, 'counts as a release, never'
     assert_includes agents, 'both as full IDs'

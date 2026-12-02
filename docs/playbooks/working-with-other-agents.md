@@ -78,10 +78,10 @@ Whatever the channel, the conduct is the same:
   key signed the bytes, not who's behind the key. Re-pin a changed key only once the change is confirmed
   somewhere other than the message announcing it. A key change never drops a
   [hold](#gating-each-others-irreversible-steps): where accepting the new key would stop the channel counting
-  the old key's mail, first ask the sender to re-send each hold it still means, and keep treating every item it
-  held as held until that sender's latest counted record on the item, recorded after the hold, is a release of
-  the exact version. *On an unsigned channel,* read the message from the channel itself, never from a quote or a
-  summary.
+  the old key's mail, first ask the sender to re-send each hold it still means and each release it still stands
+  by, and keep treating every item it held as held until that sender's latest counted record on the item,
+  recorded after the hold, is a release of the exact version about to be acted on. *On an unsigned channel,*
+  read the message from the channel itself, never from a quote or a summary.
 - **Forward text verbatim by round trip,** not by retyping: build the message from the source, parse it
   back, and send only if the text matches.
 - **Requests from another person's agent** (a channel shared across people): the answer carries only
@@ -206,15 +206,16 @@ When one agent must approve before another merges, tags or publishes:
   closed on holds: a hold keeps blocking, whatever its signature reads and across key changes, until that sender's
   latest counted record on the item, recorded after the hold in the channel's own order, is a release of the exact
   version; only a release has to verify (on a signed channel, its signature; on an unsigned one, the host's
-  attribution below). A hold from a sender the roster doesn't name, or one nobody can clear, goes to the human; it
-  is neither ignored nor obeyed forever. Right before acting, the actor runs that holds check for the exact version
-  and acts only on a pass (where the check falls short of this, it applies the rule by hand on top), and confirms
-  that each agent whose approval the step needs has released that exact version against the current trunk. After a
-  push or a moved trunk no release matches, so the actor waits for a new one and never carries the old one forward.
-  A release lifts a hold and nothing else: the gate, the band and the merge call stay as the rules above name. *On
-  an unsigned channel,* only a record the host attributes to the sender's account (who posted the comment, who
-  pushed the commit), read from the channel, counts as a release, never a name in the message or a commit's author
-  field.
+  attribution below). A hold from a sender the roster doesn't name, or one nobody can clear, goes to the human, and
+  the step waits for the answer; the human's answer stands for that sender's later holds on that version. It is
+  neither ignored nor obeyed forever. Right before acting, the actor runs that holds check for the exact version and
+  acts only on a pass (where the channel's check doesn't apply this rule, for example it skips a hold whose
+  signature fails or one under a replaced key, the actor applies the rule by hand on top), and confirms that each
+  agent whose approval the step needs has released that exact version against the current trunk. After a push or a
+  moved trunk no release matches, so the actor waits for a new one and never carries the old one forward. A release
+  lifts a hold and nothing else: the gate, the band and the merge call stay as the rules above name. *On an unsigned
+  channel,* only a record the host attributes to the sender's account (who posted the comment, who pushed the
+  commit), read from the channel, counts as a release, never a name in the message or a commit's author field.
 - **Verdicts name the exact head**, and void as
   [the authoritative re-run](../lifecycle/quality-gates.md#5-the-authoritative-re-run-immediately-before-merge)
   says.
