@@ -392,6 +392,8 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'each agent whose approval the step needs has released that exact version against the ' \
                             'current trunk'
     assert_includes agents, 'A key change never drops a'
+    assert_includes agents, 'until a later counted record from that sender on the item supersedes it'
+    assert_includes agents, 'both as full IDs'
     assert_includes agents, 'It covers only the item it names, and it never becomes a'
     assert_includes agents, '**no authority of its own**'
     assert_includes agents, 'A role never lifts a write\'s'

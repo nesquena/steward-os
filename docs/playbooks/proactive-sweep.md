@@ -44,7 +44,7 @@ Whatever the mechanism:
   own only at the points or channels it doesn't cover.
 - **Judge liveness by what the watcher records,** not by searching the process table: the age of its last log
   line for one that logs each cycle (a gap shows the host paused rather than the sender being late). A watcher
-  that stays silent while idle needs a liveness check of its own, such as a status command or a liveness
+  that stays silent while idle needs a liveness check of its own, such as a status command or liveness
   record that a [reused process id](../reference/bug-shapes.md#16-the-lock-held-by-a-reused-process-id) can't
   fool.
 - **A failed poll is a failure,** never an empty inbox

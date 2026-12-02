@@ -201,8 +201,9 @@ When one agent must approve before another merges, tags or publishes:
   version it's still reviewing, and a release naming the exact version it approves and the trunk SHA
   it was gated against, both as full IDs. Holds and releases follow the channel's own protocol, which decides whose
   records count, and it must fail closed on holds: a hold its sender may still mean keeps blocking, whatever its
-  signature reads and across key changes, until a later counted record from that sender on the item; only a
-  release has to check out. Right before acting, the actor runs that holds check for the exact version and acts
+  signature reads and across key changes, until a later counted record from that sender on the item supersedes
+  it (a release of that version, or a hold or release naming a newer one); only a release has to
+  [check out](#the-channel) (on a signed channel, its signature verifies). Right before acting, the actor runs that holds check for the exact version and acts
   only on a pass, and confirms that each agent whose approval the step needs has released that exact version
   against the current trunk. After a push or a moved trunk no release matches, so the actor waits for a new one
   and never carries the old one forward. A release lifts a hold and nothing else: the gate, the band and the merge
