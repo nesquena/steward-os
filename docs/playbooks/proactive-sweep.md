@@ -41,7 +41,7 @@ Whatever the mechanism:
   watcher, one for every channel the agent answers on, only if it isn't already running, guarded by
   [a lock the OS releases on exit](../reference/bug-shapes.md#16-the-lock-held-by-a-reused-process-id).
   Where the runtime's own hook already does this at one of those points, it is the ensure step there; add your
-  own only at the points it doesn't cover.
+  own only at the points or channels it doesn't cover.
 - **Judge liveness by what the watcher records,** not by searching the process table: the age of its last log
   line for one that logs each cycle (a gap shows the host paused rather than the sender being late). A watcher
   that stays silent while idle needs a liveness check of its own, such as a status command or a liveness

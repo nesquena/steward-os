@@ -78,8 +78,8 @@ Whatever the channel, the conduct is the same:
   signature proves which key signed the bytes, not who's behind the key. Re-pin a changed key only
   once the change is confirmed somewhere other than the message announcing it. Where accepting a changed key
   stops counting mail signed with the old one, first ask the sender to re-send any
-  [hold](#gating-each-others-irreversible-steps) it still means, and treat every item it held as still held until a
-  record it sends under the new key counts. *On an unsigned channel,* read the message from
+  [hold](#gating-each-others-irreversible-steps) it still means and any release it still stands by, and treat each
+  item it held as still held until a record it sends on that item under the new key counts. *On an unsigned channel,* read the message from
   the channel itself, never from a quote or a summary.
 - **Forward text verbatim by round trip,** not by retyping: build the message from the source, parse it
   back, and send only if the text matches.
@@ -123,7 +123,7 @@ who answered, when, and which message they replied to. A write still goes throug
 own [decision row](output-loop.md#the-decision-row), so the confirmation is of the exact write, not of
 a summary. The quote is corroboration (point 1 above): before any write the human must approve,
 the acting agent reads the human's answer where it was given; where it can't reach that channel, it asks the
-human to confirm the exact write in its own session (its decision row).
+human to confirm the exact write through its own decision row.
 
 ### Verify before escalating
 
@@ -201,17 +201,18 @@ When one agent must approve before another merges, tags or publishes:
 
 - **Holds and releases on exact versions.** The gating agent sends a hold naming the item and the
   version it's still reviewing, and a release naming the exact version it approves and the trunk SHA
-  it was gated against. Right before acting, the actor runs the channel's holds check for the exact version
-  it is about to act on and acts only on a pass; where the channel has no such check, it checks by hand that
-  every agent that sent a hold on the item has, as its latest counted record on the item, a release of that
-  exact version. It also confirms that each agent whose approval the step needs has
-  released that exact version, and that every release it counts names the current trunk SHA. After a push or
+  it was gated against. Right before acting on a version, the actor checks that every agent that sent a hold on
+  the item has, as its latest counted record on the item, a release of that exact version; that each agent whose
+  approval the step needs has released that exact version; and that every one of those releases names the
+  current trunk SHA. Where the channel has its own holds check, the actor runs it and acts only on a pass; the
+  check stands in for these steps only where it applies at least this rule. After a push or
   a moved trunk no release matches, so the actor waits for a new one and never carries the old one forward.
   A release lifts a hold and nothing else: the gate, the
-  band and the merge call stay as the rules above name. *On a signed channel,* only verified signatures
-  count as a release; *on an unsigned one,* only a record the host attributes to the sender's account (who posted
-  the comment, who pushed the commit), read from the channel, never a name in the message or a
-  commit's author field.
+  band and the merge call stay as the rules above name. *On a signed channel,* a release counts only when its
+  signature verifies, and a hold counts when it verifies or is signed by a known agent's changed or not yet
+  accepted key; *on an unsigned one,* only a record the host attributes to the sender's account (who posted the
+  comment, who pushed the commit), read from the channel, counts, and only when that account is a known agent's;
+  never a name in the message or a commit's author field.
 - **Verdicts name the exact head**, and void as
   [the authoritative re-run](../lifecycle/quality-gates.md#5-the-authoritative-re-run-immediately-before-merge)
   says.
