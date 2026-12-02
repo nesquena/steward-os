@@ -76,8 +76,9 @@ Whatever the channel, the conduct is the same:
 - **A reply counts only when it checks out.** It answers a request only if the sender and recipient
   match and it names the request it answers. *On a signed channel,* its signature must verify too; a
   signature proves which key signed the bytes, not who's behind the key. Re-pin a changed key only
-  once the change is confirmed somewhere other than the message announcing it. *On an unsigned
-  channel,* read the message from the channel itself, never from a quote or a summary.
+  once the change is confirmed somewhere other than the message announcing it; accepting a changed key
+  stops counting holds signed with the old one, so first ask the sender to re-send any hold it still
+  means. *On an unsigned channel,* read the message from the channel itself, never from a quote or a summary.
 - **Forward text verbatim by round trip,** not by retyping: build the message from the source, parse it
   back, and send only if the text matches.
 - **Requests from another person's agent** (a channel shared across people): the answer carries only
@@ -118,8 +119,9 @@ An agent sends the orchestrator a question with its recommendation and evidence;
 batches questions, asks the human, and sends back the human's words, **quoted, not paraphrased**, with
 who answered, when, and which message they replied to. A write still goes through the acting agent's
 own [decision row](output-loop.md#the-decision-row), so the confirmation is of the exact write, not of
-a summary. The quote is corroboration (point 1 above): before a write, the acting agent reads the
-human's answer where it was given.
+a summary. The quote is corroboration (point 1 above): before any write the human must approve,
+the acting agent reads the human's answer where it was given (where it can reach that channel) and
+confirms the exact write in its own session.
 
 ### Verify before escalating
 
@@ -198,8 +200,8 @@ When one agent must approve before another merges, tags or publishes:
 - **Holds and releases on exact versions.** The gating agent sends a hold naming the item and the
   version it's still reviewing, and a release naming the exact version it approves and the trunk SHA
   it was gated against. Right before acting, the actor checks that a release names the exact version it
-  is about to act on, that the release's trunk SHA is the current trunk, and that every hold naming
-  that version is released. After a push or a moved trunk no release matches, so the actor waits for a
+  is about to act on, that the release's trunk SHA is the current trunk, and that every hold on the
+  item is released at that version. After a push or a moved trunk no release matches, so the actor waits for a
   new one and never carries the old one forward. A release lifts a hold and nothing else: the gate, the
   band and the merge call stay as the rules above name. *On a signed channel,* only verified signatures
   count; *on an unsigned one,* only a record the host attributes to the sender's account (who posted

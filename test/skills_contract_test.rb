@@ -385,7 +385,7 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'one that sees it after acking stops and replies with what it already did.'
     assert_includes agents, 'never carries the old one forward.'
     assert_includes agents, 'only a record the host attributes to the sender\'s account'
-    assert_includes agents, 'every hold naming that version is released'
+    assert_includes agents, 'item is released at that version'
     assert_includes agents, 'It covers only the item it names, and it never becomes a'
     assert_includes agents, '**no authority of its own**'
     assert_includes agents, 'A role never lifts a write\'s'
