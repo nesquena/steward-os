@@ -391,8 +391,13 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'the actor runs that holds check for the exact version and acts only on a pass'
     assert_includes agents, 'each agent whose approval the step needs has released that exact version against the ' \
                             'current trunk'
-    assert_includes agents, 'A key change never drops a'
-    assert_includes agents, 'until a later counted record from that sender on the item supersedes it'
+    assert_includes agents, 'A key change never drops a [hold](#gating-each-others-irreversible-steps): where ' \
+                            'accepting the new key would stop the channel counting the old key\'s mail, first ask ' \
+                            'the sender to re-send each hold it still means'
+    assert_includes agents, 'until that sender\'s latest counted record on the item is a release of the exact version'
+    assert_includes agents, 'where the check falls short of this, it applies the rule by hand on top'
+    assert_includes agents, 'only a release has to [check out](#the-channel)'
+    assert_includes agents, 'counts as a release, never'
     assert_includes agents, 'both as full IDs'
     assert_includes agents, 'It covers only the item it names, and it never becomes a'
     assert_includes agents, '**no authority of its own**'
