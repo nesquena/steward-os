@@ -340,6 +340,7 @@ class BatchedReleaseContractTest < Minitest::Test
 
   def test_proactive_sweep_keeps_bands_and_the_inner_rings
     sweep = read('docs', 'playbooks', 'proactive-sweep.md')
+    assert_includes sweep, 'A security fix isn\'t a health fix'
     assert_includes sweep, 'Rings 0 and 1 run every sweep.'
     assert_includes sweep, 'Each step in a sweep keeps its own band, set by the canonical rules and not by the ' \
                            'schedule: building is session work (Band B), a merge follows ' \
@@ -386,6 +387,11 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'never carries the old one forward.'
     assert_includes agents, 'only a record the host attributes to the sender\'s account'
     assert_includes agents, 'runs the channel\'s holds check for the exact version'
+    assert_includes agents, 'every agent that sent a hold on the item has, as its latest counted record on the item, a ' \
+                            'release of that exact version'
+    assert_includes agents, 'each agent whose approval the step needs has released that exact version, and that ' \
+                            'every release it counts names the current trunk SHA'
+    assert_includes agents, 'treat every item it held as still held until a record it sends under the new key counts'
     assert_includes agents, 'It covers only the item it names, and it never becomes a'
     assert_includes agents, '**no authority of its own**'
     assert_includes agents, 'A role never lifts a write\'s'

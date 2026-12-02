@@ -78,7 +78,8 @@ Whatever the channel, the conduct is the same:
   signature proves which key signed the bytes, not who's behind the key. Re-pin a changed key only
   once the change is confirmed somewhere other than the message announcing it. Where accepting a changed key
   stops counting mail signed with the old one, first ask the sender to re-send any
-  [hold](#gating-each-others-irreversible-steps) it still means. *On an unsigned channel,* read the message from
+  [hold](#gating-each-others-irreversible-steps) it still means, and treat every item it held as still held until a
+  record it sends under the new key counts. *On an unsigned channel,* read the message from
   the channel itself, never from a quote or a summary.
 - **Forward text verbatim by round trip,** not by retyping: build the message from the source, parse it
   back, and send only if the text matches.
@@ -201,8 +202,9 @@ When one agent must approve before another merges, tags or publishes:
 - **Holds and releases on exact versions.** The gating agent sends a hold naming the item and the
   version it's still reviewing, and a release naming the exact version it approves and the trunk SHA
   it was gated against. Right before acting, the actor runs the channel's holds check for the exact version
-  it is about to act on and acts only on a pass; where the channel has no such check, it applies the
-  channel's hold protocol by hand. It also confirms that each agent whose approval the step needs has
+  it is about to act on and acts only on a pass; where the channel has no such check, it checks by hand that
+  every agent that sent a hold on the item has, as its latest counted record on the item, a release of that
+  exact version. It also confirms that each agent whose approval the step needs has
   released that exact version, and that every release it counts names the current trunk SHA. After a push or
   a moved trunk no release matches, so the actor waits for a new one and never carries the old one forward.
   A release lifts a hold and nothing else: the gate, the

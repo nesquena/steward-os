@@ -40,7 +40,8 @@ Whatever the mechanism:
 - **Keep it alive.** An idempotent "ensure" step at every wake, session start and backstop starts the
   watcher, one for every channel the agent answers on, only if it isn't already running, guarded by
   [a lock the OS releases on exit](../reference/bug-shapes.md#16-the-lock-held-by-a-reused-process-id).
-  Where the runtime's own hook already does this at those points, it is the ensure step; don't add a second one.
+  Where the runtime's own hook already does this at one of those points, it is the ensure step there; add your
+  own only at the points it doesn't cover.
 - **Judge liveness by what the watcher records,** not by searching the process table: the age of its last log
   line for one that logs each cycle (a gap shows the host paused rather than the sender being late). A watcher
   that stays silent while idle needs a liveness check of its own, such as a status command or a liveness
@@ -108,7 +109,7 @@ Found work qualifies only if it clears all of these:
 Health fixes (a bug or reliability fix on a shipped feature, once the failure it fixes is confirmed on the
 trunk) skip the scope question, as
 [the scope gate](../lifecycle/pr-lifecycle.md#0-fit--scope-screen) says; the rest of the bar still
-applies. A security fix goes to [the divert](../reference/security-spine.md#6-the-vulnerability-divert) first.
+applies. A security fix isn't a health fix: it goes to [the divert](../reference/security-spine.md#6-the-vulnerability-divert).
 
 ## Rules that keep it cheap and honest
 
@@ -151,7 +152,7 @@ against the docs before it becomes a proposal. Where a subagent inherits its par
   worth keeping is a deeper check with ground truth.
 - **Unordered or trimmed event feeds.** A watcher that kept only events with an id above the last one seen
   dropped a repository's events for hours, because feed ids don't arrive in order; keep a set of seen ids
-  instead, pruned only once an id is older than the feed's own window. Event payloads can also omit fields
+  instead, pruned only once the event's timestamp is older than the feed's own window. Event payloads can also omit fields
   such as titles or labels, so judge urgency on the re-read item, not the feed line.
 
 ---
