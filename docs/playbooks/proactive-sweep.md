@@ -40,8 +40,13 @@ Whatever the mechanism:
 - **Keep it alive.** An idempotent "ensure" step at every wake, session start and backstop starts the
   watcher, one for every channel the agent answers on, only if it isn't already running, guarded by
   [a lock the OS releases on exit](../reference/bug-shapes.md#16-the-lock-held-by-a-reused-process-id).
-- **Judge liveness by the watcher's log line,** not by searching the process table. Log one line per cycle; a gap
-  shows the host paused rather than the sender being late.
+  Where the runtime's own hook already does this at one of those points, it is the ensure step there; add your
+  own only at the points or channels it doesn't cover.
+- **Judge liveness by what the watcher records,** not by searching the process table: the age of its last log
+  line for one that logs each cycle (a gap shows the host paused rather than the sender being late). A watcher
+  that stays silent while idle needs a liveness check of its own, such as a status command or liveness
+  record that a [reused process id](../reference/bug-shapes.md#16-the-lock-held-by-a-reused-process-id) can't
+  fool.
 - **A failed poll is a failure,** never an empty inbox
   ([zero rows that read as an empty backlog](../reference/bug-shapes.md#17-zero-rows-that-read-as-an-empty-backlog)). An independent backstop checks too and, where
   the runtime lets it, restarts the same listener and says so, as
@@ -101,9 +106,10 @@ Found work qualifies only if it clears all of these:
 - **benefit well above the cost,** counting the maintenance and reading it adds forever;
 - **not already tracked** in the issues or the backlog.
 
-Health fixes (bugs, security, reliability on a shipped feature) skip the scope question, as
+Health fixes (a bug or reliability fix on a shipped feature, once the failure it fixes is confirmed on the
+trunk) skip the scope question, as
 [the scope gate](../lifecycle/pr-lifecycle.md#0-fit--scope-screen) says; the rest of the bar still
-applies.
+applies. A security fix isn't a health fix: it goes to [the divert](../reference/security-spine.md#6-the-vulnerability-divert).
 
 ## Rules that keep it cheap and honest
 
@@ -144,6 +150,10 @@ against the docs before it becomes a proposal. Where a subagent inherits its par
 - **Expecting the outer rings to carry the value.** In practice most value comes from rings 0 to 2: a
   stopped watcher caught, a red trunk, current PR state. The outer rings rarely fire. The exception
   worth keeping is a deeper check with ground truth.
+- **Unordered or trimmed event feeds.** A watcher that kept only events with an id above the last one seen
+  dropped a repository's events for hours, because feed ids don't arrive in order; keep a set of seen ids
+  instead, pruned only once the event's timestamp is older than the feed's own window. Event payloads can also omit fields
+  such as titles or labels, so judge urgency on the re-read item, not the feed line.
 
 ---
 

@@ -118,8 +118,9 @@ An agent sends the orchestrator a question with its recommendation and evidence;
 batches questions, asks the human, and sends back the human's words, **quoted, not paraphrased**, with
 who answered, when, and which message they replied to. A write still goes through the acting agent's
 own [decision row](output-loop.md#the-decision-row), so the confirmation is of the exact write, not of
-a summary. The quote is corroboration (point 1 above): before a write, the acting agent reads the
-human's answer where it was given.
+a summary. The quote is corroboration (point 1 above): before any write the human must approve,
+the acting agent reads the human's answer where it was given; where it can't reach that channel, it asks the
+human to confirm the exact write through its own decision row.
 
 ### Verify before escalating
 

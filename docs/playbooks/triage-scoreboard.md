@@ -108,7 +108,7 @@ the grade:
   the item. When the human rules it in scope, triage resumes and records the judgment. An item
   that escalates on a re-judge is different: it keeps its stale values in the ranking while it
   waits.
-- **Bypass.** A health fix (a bug, security or reliability fix on a shipped feature) skips the
+- **Bypass.** A health fix (a bug or reliability fix on a shipped feature, confirmed on the trunk) skips the
   gate, so there's no `scope_fit` to give. Record the bypass marker, `bypass`, in place of
   `scope_fit`. The composite reads it as the plain in-scope level, 2 in the default; a replacement
   rubric names its own. The bypass means "don't re-litigate whether the feature should exist", not

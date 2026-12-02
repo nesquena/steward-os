@@ -340,6 +340,7 @@ class BatchedReleaseContractTest < Minitest::Test
 
   def test_proactive_sweep_keeps_bands_and_the_inner_rings
     sweep = read('docs', 'playbooks', 'proactive-sweep.md')
+    assert_includes sweep, 'A security fix isn\'t a health fix'
     assert_includes sweep, 'Rings 0 and 1 run every sweep.'
     assert_includes sweep, 'Each step in a sweep keeps its own band, set by the canonical rules and not by the ' \
                            'schedule: building is session work (Band B), a merge follows ' \
