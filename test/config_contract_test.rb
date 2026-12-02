@@ -465,6 +465,15 @@ class ExtensionsTest < Minitest::Test
     assert_includes errors_for('extensions[0]' => { 'a' => 1 }).map(&:rule), :unknown_key
   end
 
+  # An empty or null top-level key must not alias the top level: its
+  # `extensions` child is a nested key, not the reserved one.
+  def test_empty_or_null_top_level_key_does_not_reach_the_reserved_key
+    [{ '' => { 'extensions' => { 'a' => 1 } } },
+     { nil => { 'extensions' => { 'a' => 1 } } }].each do |extra|
+      assert_includes errors_for(extra).map(&:rule), :unknown_key, extra.inspect
+    end
+  end
+
   def test_parse_rules_still_apply_inside_extensions
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'config.yaml')

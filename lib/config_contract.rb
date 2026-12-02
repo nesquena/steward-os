@@ -1150,35 +1150,38 @@ module ConfigContract
     end
 
     # Every leaf path paired with its node. key_paths and
-    # empty_collection_paths are both views of this one walk.
-    def leaves(node, prefix = '')
-      return [[prefix, node]] if !prefix.empty? && OPAQUE_SUBTREES.include?(prefix)
+    # empty_collection_paths are both views of this one walk. A nil prefix
+    # marks the document root, so an empty or null top-level key gets its own
+    # path ("" then ".child") instead of aliasing the top level.
+    def leaves(node, prefix = nil)
+      path = prefix.to_s
+      return [[path, node]] if OPAQUE_SUBTREES.include?(prefix)
 
       case node
       when Hash
-        return [[prefix, node]] if node.empty?
+        return [[path, node]] if node.empty?
 
-        node.flat_map { |k, v| leaves(v, prefix.empty? ? k.to_s : "#{prefix}.#{k}") }
+        node.flat_map { |k, v| leaves(v, prefix.nil? ? k.to_s : "#{prefix}.#{k}") }
       when Array
-        return [[prefix, node]] if node.empty?
+        return [[path, node]] if node.empty?
 
-        node.flat_map { |v| leaves(v, "#{prefix}[]") }
+        node.flat_map { |v| leaves(v, "#{path}[]") }
       else
-        [[prefix, node]]
+        [[path, node]]
       end
     end
 
     # Every leaf key path, dotted, with list elements normalized to `[]` so a
     # one-element template list and a five-element adopter list compare equal.
     # An empty Hash or Array is itself a leaf.
-    def key_paths(node, prefix = '')
+    def key_paths(node, prefix = nil)
       leaves(node, prefix).map(&:first)
     end
 
     # The subset of leaf paths whose node is an empty [] or {}. An empty
     # collection is a leaf that stands in for whatever the other file puts
     # beneath it; nil and scalars deliberately do not qualify.
-    def empty_collection_paths(node, prefix = '')
+    def empty_collection_paths(node, prefix = nil)
       leaves(node, prefix).filter_map do |path, value|
         path if (value.is_a?(Hash) || value.is_a?(Array)) && value.empty?
       end
