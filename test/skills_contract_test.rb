@@ -386,15 +386,12 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes agents, 'one that sees it after acking stops and replies with what it already did.'
     assert_includes agents, 'never carries the old one forward.'
     assert_includes agents, 'only a record the host attributes to the sender\'s account'
-    assert_includes agents, 'the check stands in for these steps only where it applies at least this rule'
-    assert_includes agents, 'every agent that sent a hold on the item has, as its latest counted record on the item, a ' \
-                            'release of that exact version'
-    assert_includes agents, 'each agent whose approval the step needs has released that exact version; and that ' \
-                            'every one of those releases names the current trunk SHA'
-    assert_includes agents, 'a hold counts when it verifies or is signed by a known agent\'s changed or not yet ' \
-                            'accepted key'
-    assert_includes agents, 'treat each item it held as still held until a record it sends on that item under the ' \
-                            'new key counts'
+    assert_includes agents, 'it must fail closed on holds: a hold its sender may still mean keeps blocking, ' \
+                            'whatever its signature reads and across key changes'
+    assert_includes agents, 'the actor runs that holds check for the exact version and acts only on a pass'
+    assert_includes agents, 'each agent whose approval the step needs has released that exact version against the ' \
+                            'current trunk'
+    assert_includes agents, 'A key change never drops a'
     assert_includes agents, 'It covers only the item it names, and it never becomes a'
     assert_includes agents, '**no authority of its own**'
     assert_includes agents, 'A role never lifts a write\'s'
