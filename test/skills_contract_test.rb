@@ -606,6 +606,16 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes verification, 'or its failure to run is a TODO'
   end
 
+  # A lint error inside a kept extensions block can stop the lint before its
+  # other phases, so verification must not pass on it.
+  def test_setup_verification_refuses_a_stopped_lint
+    verification = read('skills', 'project-system-setup', 'SKILL.md').split('## Verification').last.gsub(/\s+/, ' ')
+    assert_includes verification, 'A lint that ran and stopped (`could not read`, or ' \
+                                  '`semantic invariants NOT evaluated`) did not run the remaining checks: that ' \
+                                  'is not a pass, wherever the error sits, including inside a kept `extensions:` block.'
+    refute_match(/errors sit inside a kept `extensions:` block and are a TODO/, verification)
+  end
+
   def test_fallback_index_limit_is_stated
     assert_includes section0, "When `issue_capture` is off or marked and no announcements or autoclose job is " \
                               "enabled, the lint doesn't check that the pull index (the divert's last fallback) " \
