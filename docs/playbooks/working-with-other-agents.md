@@ -201,8 +201,8 @@ When one agent must approve before another merges, tags or publishes:
 - **Holds and releases on exact versions.** The gating agent sends a hold naming the item and the
   version it's still reviewing, and a release naming the exact version it approves and the trunk SHA
   it was gated against. Right before acting, the actor checks that a release names the exact version it
-  is about to act on, that the release's trunk SHA is the current trunk, and that every agent that sent a
-  hold on the item has since released that exact version (its latest record on the item). After a push or
+  is about to act on, that the release's trunk SHA is the current trunk, and that every agent with a hold or
+  release on the item has, as its latest record on the item, a release of that exact version. After a push or
   a moved trunk no release matches, so the actor waits for a new one and never carries the old one forward.
   A release lifts a hold and nothing else: the gate, the
   band and the merge call stay as the rules above name. *On a signed channel,* only verified signatures

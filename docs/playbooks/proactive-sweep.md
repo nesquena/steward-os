@@ -43,8 +43,9 @@ Whatever the mechanism:
   Where the runtime's own hook already does this at those points, it is the ensure step; don't add a second one.
 - **Judge liveness by what the watcher records,** not by searching the process table: the age of its last log
   line for one that logs each cycle (a gap shows the host paused rather than the sender being late). A watcher
-  that stays silent while idle needs a liveness check of its own, such as a liveness record or a status
-  command.
+  that stays silent while idle needs a liveness check of its own, such as a status command or a liveness
+  record that a [reused process id](../reference/bug-shapes.md#16-the-lock-held-by-a-reused-process-id) can't
+  fool.
 - **A failed poll is a failure,** never an empty inbox
   ([zero rows that read as an empty backlog](../reference/bug-shapes.md#17-zero-rows-that-read-as-an-empty-backlog)). An independent backstop checks too and, where
   the runtime lets it, restarts the same listener and says so, as
@@ -104,7 +105,8 @@ Found work qualifies only if it clears all of these:
 - **benefit well above the cost,** counting the maintenance and reading it adds forever;
 - **not already tracked** in the issues or the backlog.
 
-Health fixes (a bug or reliability fix on a shipped feature, confirmed on the trunk) skip the scope question, as
+Health fixes (a bug or reliability fix on a shipped feature, once the failure it fixes is confirmed on the
+trunk) skip the scope question, as
 [the scope gate](../lifecycle/pr-lifecycle.md#0-fit--scope-screen) says; the rest of the bar still
 applies. A security fix goes to [the divert](../reference/security-spine.md#6-the-vulnerability-divert) first.
 
@@ -149,8 +151,8 @@ against the docs before it becomes a proposal. Where a subagent inherits its par
   worth keeping is a deeper check with ground truth.
 - **Unordered or trimmed event feeds.** A watcher that kept only events with an id above the last one seen
   dropped a repository's events for hours, because feed ids don't arrive in order; keep a set of seen ids
-  instead, pruned by age. Event payloads can also omit fields such as titles or labels, so judge urgency on
-  the re-read item, not the feed line.
+  instead, pruned only once an id is older than the feed's own window. Event payloads can also omit fields
+  such as titles or labels, so judge urgency on the re-read item, not the feed line.
 
 ---
 
