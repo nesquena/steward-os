@@ -18,7 +18,7 @@ gem "kramdown-parser-gfm", "~> 1.1"
 # built site (README/CONTRIBUTING/SECURITY/skills). bin/anchor-lint reads their
 # links from this second oracle so a reference label the two renderers case-fold
 # differently is still checked. Ships as a precompiled platform gem, so CI needs no C/Rust toolchain.
-gem "commonmarker", "~> 2.0"
+gem "commonmarker", "~> 3.0"
 
 # The HTML5 tokenizer bin/anchor-lint reads raw <a>/<img>/<hN> tags with, so a
 # comment, a quoted `>` or a character reference is read the way a browser reads
