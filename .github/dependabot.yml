@@ -20,4 +20,12 @@ updates:
     groups:
       gems:
         patterns: ["*"]
+    ignore:
+      # commonmarker 3 (comrak 1.x) slugs headings differently from GitHub:
+      # the first heading with an empty slug gets "-1" where GitHub writes an
+      # empty id, and a heading whose slug matches a footnote id gets "-1"
+      # appended. bin/anchor-lint uses it to model GitHub's anchors, so stay on
+      # 2.x until the lint accounts for both (steward-os#137).
+      - dependency-name: commonmarker
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 2
