@@ -39,6 +39,9 @@ violations += SkillsContract.check_guards(
   no_llm: (exempt.keys & present).select { |s| SkillsContract::Extract.says_no_llm?(skill_md.(s)) },
   job_agents: SkillsContract::Extract.job_agents(config_path, job_aliases)
 )
+violations += SkillsContract.check_front_matter(
+  present.to_h { |s| [s, SkillsContract::Extract.front_matter(skill_md.(s))] }
+)
 
 errors   = violations.select { |v| v.severity == :error }
 warnings = violations.select { |v| v.severity == :warning }

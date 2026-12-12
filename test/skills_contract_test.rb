@@ -1132,6 +1132,60 @@ class IndependentReadersContractTest < Minitest::Test
   end
 end
 
+# --- Front matter: every skill opens with YAML a skill loader can read ---
+class FrontMatterTest < Minitest::Test
+  OK = "name: a\ndescription: Does a thing."
+
+  def problems(text)
+    SkillsContract.check_front_matter('a' => text).map(&:message)
+  end
+
+  def test_clean_front_matter_passes
+    assert_empty problems(OK)
+  end
+
+  def test_a_plain_scalar_holding_a_colon_space_is_an_error
+    msg = problems("name: a\ndescription: Band A, no LLM: arithmetic only.").first
+    assert_match(/not valid YAML/, msg)
+  end
+
+  def test_the_same_text_quoted_passes
+    assert_empty problems("name: a\ndescription: \"Band A, no LLM: arithmetic only.\"")
+  end
+
+  def test_missing_or_non_mapping_front_matter_is_an_error
+    assert_match(/does not open/, problems(nil).first)
+    assert_match(/not a YAML mapping/, problems('just text').first)
+    assert_match(/not a YAML mapping/, problems('').first)
+  end
+
+  def test_a_blank_or_missing_description_is_an_error
+    assert_match(/no description/, problems("name: a\ndescription: ''").first)
+    assert_match(/no name or description/, problems('other: x').first)
+  end
+
+  def test_front_matter_is_read_between_the_opening_fences
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'SKILL.md')
+      File.write(path, "---\r\nname: a\r\ndescription: x\r\n---\r\n\n# a\n\n---\n")
+      assert_equal "name: a\ndescription: x", SkillsContract::Extract.front_matter(path)
+      File.write(path, "---\nname: a\n")
+      assert_nil SkillsContract::Extract.front_matter(path), 'an unclosed block is no front matter'
+      File.write(path, "# a\n\n---\nname: a\n---\n")
+      assert_nil SkillsContract::Extract.front_matter(path), 'a block after the title is no front matter'
+    end
+  end
+
+  def test_every_skill_in_the_repo_has_readable_front_matter
+    skills_dir = File.join(ROOT, 'skills')
+    present = SkillsContract::Extract.present_skills(skills_dir)
+    v = SkillsContract.check_front_matter(
+      present.to_h { |s| [s, SkillsContract::Extract.front_matter(File.join(skills_dir, s, 'SKILL.md'))] }
+    )
+    assert_empty v, v.map(&:to_line).join("\n")
+  end
+end
+
 # --- Injection guard: the block every untrusted-reading skill opens with ---
 class GuardCheckerTest < Minitest::Test
   def guards(**over)
