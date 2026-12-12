@@ -2,7 +2,7 @@
 #
 # The lint asserts that every skill named by a lifecycle "Skills for this area"
 # section or wired as a scheduled job has a runnable skills/<name>/SKILL.md. The
-# three lists below are the only hand-maintained policy; everything else is derived.
+# keys below are the only hand-maintained policy; everything else is derived.
 
 # Skills named/wired but intentionally not yet built. The repo stays green because
 # these are expected. A NEW dangling reference not listed here fails the lint.

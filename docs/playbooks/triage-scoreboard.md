@@ -375,7 +375,7 @@ visibility change. Nothing mechanical enforces this rule.
 
 ---
 
-## Skill for this
+## Skills for this area
 - `triage-scoreboard` — compute dimensions, rank, render the living board + the curated short-list.
 
 _Related: [PR lifecycle](../lifecycle/pr-lifecycle.md) ·

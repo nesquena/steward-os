@@ -82,6 +82,16 @@ class ExtractTest < Minitest::Test
     refute_includes names, 'skills/', 'a backticked path with a slash is not a skill name'
   end
 
+  # skills/README.md: the playbook points to the skill for the procedure. A
+  # scheduled job alone keeps the lint green, so this checks the playbook side.
+  def test_every_wired_skill_is_named_by_a_playbook_section
+    policy = YAML.safe_load(File.read(File.join(ROOT, '_data', 'skills.yml'), encoding: 'UTF-8'))
+    present = SkillsContract::Extract.present_skills(File.join(ROOT, 'skills'))
+    named = SkillsContract::Extract.doc_section_skills(Dir.glob(File.join(ROOT, 'docs', '**', '*.md')))
+    assert_empty present - policy['standalone'] - named,
+                 'these skills have no "## Skills for this area" bullet in any playbook'
+  end
+
   def test_leading_skill_takes_only_the_first_backtick
     assert_equal 'chat-monitor',
                  SkillsContract::Extract.leading_skill('- `chat-monitor` — Watcher: dedupe, capture.')
@@ -193,7 +203,8 @@ class IssueCaptureContractTest < Minitest::Test
     assert_includes capture, 'terminal `duplicate` event'
     assert_includes capture, '`community.chat.capture_reaction`'
     assert_includes capture, 'atomically upsert a privacy-safe index summary keyed only by the opaque queue id'
-    assert_includes capture, 'Keep the capture key and private source reference out of every'
+    assert_includes capture.gsub(/\s+/, ' '),
+                    'Keep the capture key and private source reference out of the pull index'
     assert_operator capture.index('Append `indexed`'), :<, capture.index('terminal `captured` event')
     assert_includes watchdog, '[`issue-capture`](../issue-capture/SKILL.md)'
     assert_includes watchdog, '**Host closes**'
@@ -1129,6 +1140,60 @@ class IndependentReadersContractTest < Minitest::Test
     faq = read('docs', 'reference', 'faq.md')
     assert_includes faq, "its reviews from a reader that didn't write the change ([#{RULE})"
     refute_includes faq, 'on anything substantial'
+  end
+end
+
+# --- Front matter: every skill opens with YAML a skill loader can read ---
+class FrontMatterTest < Minitest::Test
+  OK = "name: a\ndescription: Does a thing."
+
+  def problems(text)
+    SkillsContract.check_front_matter('a' => text).map(&:message)
+  end
+
+  def test_clean_front_matter_passes
+    assert_empty problems(OK)
+  end
+
+  def test_a_plain_scalar_holding_a_colon_space_is_an_error
+    msg = problems("name: a\ndescription: Band A, no LLM: arithmetic only.").first
+    assert_match(/not valid YAML/, msg)
+  end
+
+  def test_the_same_text_quoted_passes
+    assert_empty problems("name: a\ndescription: \"Band A, no LLM: arithmetic only.\"")
+  end
+
+  def test_missing_or_non_mapping_front_matter_is_an_error
+    assert_match(/does not open/, problems(nil).first)
+    assert_match(/not a YAML mapping/, problems('just text').first)
+    assert_match(/not a YAML mapping/, problems('').first)
+  end
+
+  def test_a_blank_or_missing_description_is_an_error
+    assert_match(/no description/, problems("name: a\ndescription: ''").first)
+    assert_match(/no name or description/, problems('other: x').first)
+  end
+
+  def test_front_matter_is_read_between_the_opening_fences
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'SKILL.md')
+      File.write(path, "---\r\nname: a\r\ndescription: x\r\n---\r\n\n# a\n\n---\n")
+      assert_equal "name: a\ndescription: x", SkillsContract::Extract.front_matter(path)
+      File.write(path, "---\nname: a\n")
+      assert_nil SkillsContract::Extract.front_matter(path), 'an unclosed block is no front matter'
+      File.write(path, "# a\n\n---\nname: a\n---\n")
+      assert_nil SkillsContract::Extract.front_matter(path), 'a block after the title is no front matter'
+    end
+  end
+
+  def test_every_skill_in_the_repo_has_readable_front_matter
+    skills_dir = File.join(ROOT, 'skills')
+    present = SkillsContract::Extract.present_skills(skills_dir)
+    v = SkillsContract.check_front_matter(
+      present.to_h { |s| [s, SkillsContract::Extract.front_matter(File.join(skills_dir, s, 'SKILL.md'))] }
+    )
+    assert_empty v, v.map(&:to_line).join("\n")
   end
 end
 

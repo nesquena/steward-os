@@ -158,6 +158,35 @@ module SkillsContract
     violations
   end
 
+  # Pure. Every present skill opens with front matter a skill loader can read: a
+  # YAML mapping with a non-empty name and description. A plain scalar holding
+  # ": " is a YAML error, which leaves a loader with no name or description.
+  #
+  # front_matter — skill => its raw front matter text, or nil when it has none
+  def self.check_front_matter(front_matter)
+    front_matter.sort.filter_map do |s, text|
+      problem = front_matter_problem(text)
+      Violation.new(severity: :error, skill: s, message: problem) if problem
+    end
+  end
+
+  def self.front_matter_problem(text)
+    return 'SKILL.md does not open with a --- front matter block' if text.nil?
+
+    data = YAML.safe_load(text)
+    return 'front matter is not a YAML mapping' unless data.is_a?(Hash)
+
+    missing = %w[name description].reject { |k| data[k].is_a?(String) && !data[k].strip.empty? }
+    "front matter has no #{missing.join(' or ')}" unless missing.empty?
+  rescue Psych::SyntaxError => e
+    # The text starts on the line after the opening `---`.
+    "front matter is not valid YAML (#{e.problem}, SKILL.md line #{e.line + 1}); " \
+      "for example, a value holding ': ' needs quotes"
+  rescue Psych::Exception => e
+    "front matter is not valid YAML (#{e.message})"
+  end
+  private_class_method :front_matter_problem
+
   # Repo readers. Each is small and testable against real files.
   module Extract
     SKILL_TOKEN = /\A[a-z][a-z0-9-]*\z/.freeze
@@ -248,6 +277,16 @@ module SkillsContract
       i += 1
       i += 1 while i < lines.size && lines[i].strip.empty?
       quote_at(lines, i)
+    end
+
+    # The text between a SKILL.md's opening `---` line and the next one, or nil
+    # when the file doesn't open with one or never closes it.
+    def front_matter(path)
+      lines = File.read(path, encoding: 'UTF-8').lines.map(&:chomp)
+      return nil unless lines[0] == '---'
+
+      close = (1...lines.size).find { |i| lines[i] == '---' }
+      close && lines[1...close].join("\n")
     end
 
     # The normalized first blockquote in the spine's section 1, or nil.
