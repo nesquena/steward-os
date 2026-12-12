@@ -227,8 +227,13 @@ class HostClosingContractTest < Minitest::Test
                                'wait for: route the candidate to a human'
     assert_includes autoclose, "Skip a repository whose host isn't github.com, too"
     assert_includes autoclose, 'Only closes on github.com repositories.'
-    assert_includes autoclose, "Read `style` as the config lint's `normalize_job_name` does: drop invisible " \
-                               'format characters, trim surrounding whitespace, and ignore case'
+    assert_includes autoclose, 'Read `host` as the config lint does: drop Unicode format characters (such as ' \
+                               'a zero-width space or a byte-order mark), trim surrounding whitespace, ' \
+                               'lower-case it and turn each `_` into `-`; then remove one trailing `:` and ' \
+                               'port number, then one trailing `.`, then one leading `www.`.'
+    assert_includes autoclose, 'Read `style` as the config lint does: drop Unicode format characters (such as ' \
+                               'a zero-width space or a byte-order mark), trim surrounding whitespace, ' \
+                               'lower-case it and turn each `_` into `-`.'
     assert_includes issue_lifecycle, 'stays unrouted until a release contains the merge'
     assert_includes pr_lifecycle, "comment on them, and don't reopen them"
     assert_includes release, 'On a repository whose `host_closes_on_merge` is `true`, the host closed ' \

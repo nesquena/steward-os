@@ -39,9 +39,12 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
    model. Skip a repository whose `host_closes_on_merge` is `true`: its host closed the issue at
    merge, so there's nothing to close, and the release names the version on it
    ([`release-pipeline`](../release-pipeline/SKILL.md) step 6). Skip a repository whose host isn't
-   github.com, too (read `host` as the config lint's `normalize_host` does): this job closes only on
-   github.com, and on any other host the issue is closed at release (by `release-pipeline` step 6
-   for the PRs it ships, by hand otherwise). In the repositories not skipped, consider every
+   github.com, too: this job closes only on github.com, and on any other host the issue is closed at
+   release (by `release-pipeline` step 6 for the PRs it ships, by hand otherwise). Read `host` as the
+   config lint does: drop Unicode format characters (such as a zero-width space or a byte-order
+   mark), trim surrounding whitespace, lower-case it and turn each `_` into `-`; then remove one
+   trailing `:` and port number, then one trailing `.`, then one leading `www.`. So
+   `WWW.GitHub.com.:443` is `github.com`. In the repositories not skipped, consider every
    **open** issue with a **merged PR that links it as closing** (`Closes #N` in the PR's
    description, or a link from its sidebar; a keyword only in a commit message doesn't link the PR),
    however long ago the PR merged: a merge no release contains yet stays a candidate until one does.
@@ -62,8 +65,9 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
    **not** shipped. That's a wait, not a hold: leave the issue open and unrouted, and it stays a
    candidate until a release contains the merge. Under `style: continuous` no release tag is coming,
    so there's nothing to wait for: route the candidate to a human, who checks the deploy
-   (`shipped_means`). Read `style` as the config lint's `normalize_job_name` does: drop invisible
-   format characters, trim surrounding whitespace, and ignore case.
+   (`shipped_means`). Read `style` as the config lint does: drop Unicode format characters (such as
+   a zero-width space or a byte-order mark), trim surrounding whitespace, lower-case it and turn
+   each `_` into `-`.
 3. **Verify single-surface — structured signals only.** Auto-close only an issue that resolves as a
    single unit: **exactly one** linked closing PR, **zero open task-list checkboxes** in the body,
    and **no** `multi-surface`/`epic` label. If it enumerates several distinct symptoms (>1 linked PR,
