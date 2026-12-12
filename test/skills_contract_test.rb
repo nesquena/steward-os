@@ -193,7 +193,8 @@ class IssueCaptureContractTest < Minitest::Test
     assert_includes capture, 'terminal `duplicate` event'
     assert_includes capture, '`community.chat.capture_reaction`'
     assert_includes capture, 'atomically upsert a privacy-safe index summary keyed only by the opaque queue id'
-    assert_includes capture, 'Keep the capture key and private source reference out of every'
+    assert_includes capture.gsub(/\s+/, ' '),
+                    'Keep the capture key and private source reference out of the pull index'
     assert_operator capture.index('Append `indexed`'), :<, capture.index('terminal `captured` event')
     assert_includes watchdog, '[`issue-capture`](../issue-capture/SKILL.md)'
     assert_includes watchdog, '**Host closes**'

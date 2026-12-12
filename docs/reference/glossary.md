@@ -37,10 +37,10 @@ it: the item and its state, the capability, what was proposed, the outcome (`acc
 `rejected`), an optional reason, and the time. Kept in an append-only decision log. Defined in
 [the output loop](../playbooks/output-loop.md#the-decision-record).
 
-**Suspected vulnerability** — a captured report that trips any security signal (reporter intent,
-impact shape, or a configured sensitive surface). It is routed to the private disclosure path and
-never filed or drafted publicly. The detector routes; a human confirms. See
-[the vulnerability divert](security-spine.md#6-the-vulnerability-divert).
+**Suspected vulnerability** — an inbound report, public issue, or pull request that trips any
+security signal (reporter intent, impact shape, or a configured sensitive surface). It is routed to
+the private disclosure path and never filed or drafted publicly. The detector routes; a human
+confirms. See [the vulnerability divert](security-spine.md#6-the-vulnerability-divert).
 
 **Private disclosure path** — where a suspected vulnerability goes instead of the public tracker: a
 PII-scrubbed summary sent through the fail-closed `security_contact` → alarms → confirmed-private
