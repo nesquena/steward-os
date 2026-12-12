@@ -16,7 +16,10 @@ this is the on-ramp: read the model, wire the config, run one loop by hand, then
 ## Before you start
 
 - **A coding agent that can load skills** — anything that reads a `SKILL.md`-style procedure or a
-  project rules file. Examples below use Claude Code, but nothing here depends on it.
+  project rules file. The [skills](https://github.com/nesquena/steward-os/tree/main/skills) are
+  runtime-agnostic: examples below use Claude Code, and wherever a step names a Claude Code path or
+  command, the equivalent in your own agent works the same way. See
+  [adapting a skill to your runtime](https://github.com/nesquena/steward-os/tree/main/skills#adapting-a-skill-to-your-agent-runtime).
 - A **repository and an issue tracker** you maintain.
   The examples use a GitHub repository and the `gh` CLI. Your tracker and host can differ.
   With `gh`, check that it is authenticated (`gh auth status`).
@@ -26,11 +29,6 @@ this is the on-ramp: read the model, wire the config, run one loop by hand, then
 
 You do **not** need any autonomy, scheduled jobs, or a chat integration to start. Those come later,
 on the [adoption ladder](docs/reference/adoption-levels.md).
-
-The [skills](https://github.com/nesquena/steward-os/tree/main/skills) are runtime-agnostic
-`SKILL.md` procedures. Wherever a step names a Claude Code path or command, it's a worked example —
-the equivalent in your own agent works the same way. See
-[adapting a skill to your runtime](https://github.com/nesquena/steward-os/tree/main/skills#adapting-a-skill-to-your-agent-runtime).
 
 ## 1. Skim the model
 
@@ -50,9 +48,8 @@ mkdir -p .claude/skills
 for d in /path/to/steward-os/skills/*/; do cp -R "${d%/}" .claude/skills/; done
 ```
 
-Your agent picks these up on next launch. (Using a different runtime? Drop them wherever it loads
-skills, or point its rules file at them — the `SKILL.md` bodies are the same.) They're the
-procedures the setup interview and the lifecycle playbooks tell the agent to load.
+Your agent picks these up on next launch. They're the procedures the setup interview and the
+lifecycle playbooks tell the agent to load.
 
 Keep the steward-os checkout in place and tell your agent where it is (for example in your rules
 file). The skills link to its `setup/` and `docs/` with paths written for the checkout's layout
