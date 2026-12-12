@@ -7,6 +7,7 @@ description: Deterministically reconcile size/area/type labels on issues and PRs
 
 **When to load:** applying the mechanical, reversible labels (size/area/type) that don't need
 judgment. Runs the label-sync step referenced by [`issue-triage`](../issue-triage/SKILL.md) and the
+[issue lifecycle](../../docs/lifecycle/issue-lifecycle.md#triage-band-a-for-the-safe-parts), and the
 Level-3 rung of the [adoption ladder](../../docs/reference/adoption-levels.md). Band A —
 deterministic, add-only, **no LLM**. Steward role. Designed as a
 [scheduled job](../../docs/playbooks/scheduled-jobs.md) (`label-sync`, `agent: false`).

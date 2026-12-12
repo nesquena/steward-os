@@ -130,6 +130,7 @@ the maintainer who to get back to.
 ## Skills for this lifecycle
 - `issue-capture` — Watcher: stage non-tracker inbound, dedupe, and mark only after durable capture.
 - `issue-triage` — Steward: reply, label, milestone, sprint-candidate.
+- `label-sync` — the deterministic, add-only size/area/type labeler, watchdog-verified.
 - `issue-autoclose` — the strict, watchdog-verified shipped-issue closer.
 - `issue-close-proposal`: Steward. Prepares an evidence-backed close (done, or duplicate) for a human to decide.
 

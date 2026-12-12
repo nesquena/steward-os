@@ -82,5 +82,8 @@ you autonomy you couldn't safely have otherwise.
 
 ---
 
+## Skills for this area
+- `action-watchdog` — re-checks each autonomous action against live state and alarms on a mismatch.
+
 _Related: [the autonomy ladder](autonomy-ladder.md) · [scheduled jobs](scheduled-jobs.md) ·
 [architecture: the security spine](../architecture/index.md#the-security-spine)._

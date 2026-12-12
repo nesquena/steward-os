@@ -82,6 +82,16 @@ class ExtractTest < Minitest::Test
     refute_includes names, 'skills/', 'a backticked path with a slash is not a skill name'
   end
 
+  # skills/README.md: the playbook points to the skill for the procedure. A
+  # scheduled job alone keeps the lint green, so this checks the playbook side.
+  def test_every_wired_skill_is_named_by_a_playbook_section
+    policy = YAML.safe_load(File.read(File.join(ROOT, '_data', 'skills.yml'), encoding: 'UTF-8'))
+    present = SkillsContract::Extract.present_skills(File.join(ROOT, 'skills'))
+    named = SkillsContract::Extract.doc_section_skills(Dir.glob(File.join(ROOT, 'docs', '**', '*.md')))
+    assert_empty present - policy['standalone'] - named,
+                 'these skills have no "## Skills for this area" bullet in any playbook'
+  end
+
   def test_leading_skill_takes_only_the_first_backtick
     assert_equal 'chat-monitor',
                  SkillsContract::Extract.leading_skill('- `chat-monitor` — Watcher: dedupe, capture.')
