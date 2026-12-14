@@ -127,7 +127,8 @@ secrets:
   sandbox_available: false          # both false: untrusted PR code never runs; a human runs the suite
 
 scheduled_jobs:                 # start with a few; add as you climb the autonomy ladder
-  # chat-monitor and mentions-sweep ship no skill yet; the config lint refuses them enabled with agent: true.
+  # chat-monitor, mentions-sweep and fleet-heartbeat ship no skill yet; the config lint refuses any of
+  # them enabled with agent: true.
   # issue-autoclose needs action-watchdog enabled: its host-closes check is what proves closing at merge stays off.
   jobs:
     - { name: "scoreboard-refresh", every: "2h",  enabled: false, agent: false }

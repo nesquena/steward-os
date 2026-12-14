@@ -43,7 +43,8 @@ to your project, written up so others can learn).
 ## Adaptations & case studies
 
 Used this to run your project? A short write-up of *how* — what you configured, what you changed,
-what you'd do differently — is genuinely valuable and welcome (in a `case-studies/` doc). Strip your
-secrets and private specifics; share the pattern.
+what you'd do differently — is genuinely valuable and welcome as a doc
+([Steward on Steward](docs/reference/steward-on-steward.md) is this repo's own). Strip your secrets
+and private specifics; share the pattern.
 
 Thanks for helping make the system better for the next maintainer.

@@ -78,7 +78,7 @@ docs/
   reference/       glossary, FAQ, adoption levels, anti-patterns
 setup/
   setup-interview.md   the documented question list the agent runs with you
-  config.template.*    the config the interview produces
+  config.template.yaml the config the interview produces
   config.yaml          this repo's own filled config (a worked example)
 skills/            loadable agent procedures, linked from the playbooks
 bin/               the three contract lints (skills, config, anchor links) and bin/ci

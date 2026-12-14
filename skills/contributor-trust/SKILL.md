@@ -1,6 +1,6 @@
 ---
 name: contributor-trust
-description: Aggregate the contributor trust ledger into a shrunk-and-decayed reliability score that weights review priority and gate intensity — never a reason to skip a gate. Band A, no LLM: classification happens upstream at close, this is arithmetic over an existing event log.
+description: Aggregate the contributor trust ledger into a shrunk-and-decayed reliability score that weights review priority and gate intensity — never a reason to skip a gate. Band A, no LLM — classification happens upstream at close, this is arithmetic over an existing event log.
 ---
 
 # contributor-trust

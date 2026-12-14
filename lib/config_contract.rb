@@ -59,8 +59,9 @@ module ConfigContract
 
   VISIBILITIES = %w[public private].freeze
 
-  # Every semantic rule this phase can emit. Task 6's meta-test asserts each has
-  # a red fixture — keep in sync when adding a rule.
+  # Every semantic rule this phase can emit. A test asserts each has a red
+  # fixture (test/fixtures/config/red-<rule>.yaml) — keep in sync when adding a
+  # rule.
   SEMANTIC_RULES = %i[
     alarms_to_required
     alarms_to_independent
@@ -907,10 +908,11 @@ module ConfigContract
   # "Confirm each" must be literally exhaustive: every destination whose privacy
   # is not statically decidable belongs here. That is the outside-repo index, the
   # digest/alarms channels, a non-sentinel security_contact (the preferred first
-  # destination for the scrubbed vuln summary — SKILL.md:22), and any absolute
-  # capture-state path (queue/ledger/checkpoint). Repo-relative destinations are
-  # decided by index_not_public / state_paths_not_public; blanks by their
-  # required-rules; the "github-advisory" sentinel is statically known-private.
+  # destination for the scrubbed vuln summary — issue-capture/SKILL.md, step 1),
+  # and any absolute capture-state path (queue/ledger/checkpoint). Repo-relative
+  # destinations are decided by index_not_public / state_paths_not_public; blanks
+  # by their required-rules; the "github-advisory" sentinel is statically
+  # known-private.
   def self.unverifiable_warning(config, outputs, index)
     capture = config.dig('issue_capture', 'enabled') == true
     # A marked issue_capture runs no capture, but triage still diverts a
@@ -941,7 +943,7 @@ module ConfigContract
     # The leading spaces below line the continuation up under Violation#to_line's
     # own two-space "  x " prefix (see to_line above) so bin/config-lint's
     # per-line output stays visually aligned. Re-indenting or wrapping this
-    # message breaks that alignment — Task 5 prints it verbatim.
+    # message breaks that alignment — bin/config-lint prints it verbatim.
     [Violation.new(severity: :warning, rule: :destinations_unverifiable, key: 'scheduled_jobs.outputs',
                    message: "#{unverifiable.size} destination(s) could not be verified as private:\n" \
                             "#{unverifiable.map { |u| "      #{u}" }.join("\n")}\n" \

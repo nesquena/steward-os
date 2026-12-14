@@ -76,10 +76,10 @@ by the watchdog.
    carries the capture key, a stable queue id, the minimum private source reference needed for
    investigation and reporter credit, class, confidence, dedupe key, capture time, and status. Append
    `staged`, then atomically upsert a privacy-safe index summary keyed only by the opaque queue id
-   under the index's compatible lock. Keep the capture key and private source reference out of every
-   public index. Append `indexed` only after that upsert succeeds. A security or error fallback
-   requires a confirmed-private index. Do not advance the checkpoint. A retry upserts the same queue
-   and index records instead of appending duplicates.
+   under the index's compatible lock. Keep the capture key and private source reference out of the
+   pull index, which must itself stay private. Append `indexed` only after that upsert succeeds. A
+   security or error fallback requires a confirmed-private index. Do not advance the checkpoint. A
+   retry upserts the same queue and index records instead of appending duplicates.
 8. **Mark only after durable staging succeeds, then finalize.** For chat, use
    `community.chat.capture_reaction`; for other adapters, use `issue_capture.capture_marker`. If the
    source supports that marker, apply it idempotently through a secret-isolating helper and append a
@@ -98,9 +98,9 @@ by the watchdog.
 - **Use the full capture key.** A source id alone can collide across adapters or repositories.
 - **A mark claims storage succeeded.** Never react first and write later, and never enable an
   unwatched public marker.
-- **Keep traceability private.** Public drafts and indexes omit reporter identity and source links,
-  but the private queue retains the minimum source reference needed to investigate, follow up,
-  dedupe, and give credit.
+- **Keep traceability private.** Public issue drafts and the pull index omit reporter identity and
+  source links, but the private queue retains the minimum source reference needed to investigate,
+  follow up, dedupe, and give credit.
 - **Staging only.** Confidence is metadata, not permission to file. A HIGH item is drafted for a
   human to file (Band C), under the privacy scrub and dedupe; nothing files it autonomously.
   `issue-triage` begins after the issue exists.

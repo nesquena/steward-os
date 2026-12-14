@@ -57,9 +57,9 @@ issue_capture:                    # disabled: Steward has no non-tracker inbound
   max_public_files_per_run: 0
   capture_marker: ""
 
-security:                       # this repo is docs-only; disclosure still routes privately, never public
+security:                       # docs, skills and lints; disclosure still routes privately, never public
   security_contact: "github-advisory"   # nesquena/steward-os private security advisories
-  security_sensitive_surfaces: []       # a documentation site has no sensitive code surfaces
+  security_sensitive_surfaces: []       # a static site and Ruby lints: no auth, payment or crypto code
 
 ci_and_gates:
   test_command: "bin/ci"           # every CI step: unit tests, three lints, site build, link check

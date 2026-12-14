@@ -189,8 +189,8 @@ The system can't screen PRs/issues for fit without knowing what "fits."
 21. **Which jobs do you want running, and how often?** (scoreboard refresh, chat monitor, issue
     capture, mentions sweep, announcements, label-sync, issue-autoclose, the watchdog, a fleet
     heartbeat.) Start with a few; add as you climb the autonomy ladder. →
-    [scheduled jobs](../docs/playbooks/scheduled-jobs.md). `chat-monitor` and `mentions-sweep` have
-    no skill yet; the config lint refuses them enabled.
+    [scheduled jobs](../docs/playbooks/scheduled-jobs.md). `chat-monitor`, `mentions-sweep` and
+    `fleet-heartbeat` have no skill yet; the config lint refuses any of them enabled with `agent: true`.
     If the scoreboard has no acceptable location, or that question was skipped (Section 0), set
     `scoreboard-refresh` to `enabled: false`.
 22. **How does steward output reach you?** Default is a pull-based index you check (discovery);
