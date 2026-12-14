@@ -176,7 +176,8 @@ module SkillsContract
     data = YAML.safe_load(text)
     return 'front matter is not a YAML mapping' unless data.is_a?(Hash)
 
-    missing = %w[name description].reject { |k| data[k].is_a?(String) && !data[k].strip.empty? }
+    # [[:space:]] matches Unicode whitespace (U+00A0 NBSP, etc.), matching ConfigContract.blank?.
+    missing = %w[name description].reject { |k| data[k].is_a?(String) && !data[k].match?(/\A[[:space:]]*\z/) }
     "front matter has no #{missing.join(' or ')}" unless missing.empty?
   rescue Psych::SyntaxError => e
     # The text starts on the line after the opening `---`.

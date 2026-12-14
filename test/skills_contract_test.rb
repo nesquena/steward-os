@@ -1180,6 +1180,18 @@ class FrontMatterTest < Minitest::Test
     assert_match(/no name or description/, problems('other: x').first)
   end
 
+  def test_unicode_whitespace_only_name_or_description_is_an_error
+    ["\u00A0", "\u2003", "\u3000", " \u00A0\t"].each do |blank|
+      assert_match(/no name\z/, problems("name: \"#{blank}\"\ndescription: ok").first, "blank=#{blank.inspect}")
+      assert_match(/no description\z/, problems("name: a\ndescription: \"#{blank}\"").first, "blank=#{blank.inspect}")
+      assert_match(/no name or description/, problems("name: \"#{blank}\"\ndescription: \"#{blank}\"").first, "blank=#{blank.inspect}")
+    end
+  end
+
+  def test_non_blank_value_containing_unicode_space_passes
+    assert_empty problems("name: a\ndescription: \"Does\u00A0a\u3000thing.\"")
+  end
+
   def test_front_matter_is_read_between_the_opening_fences
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'SKILL.md')
