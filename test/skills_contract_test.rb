@@ -683,6 +683,18 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes read('docs', 'lifecycle', 'pr-lifecycle.md'),
                     'once the failure it fixes is confirmed on the trunk — you don\'t re-litigate whether the feature ' \
                     'should exist. A security fix goes to the vulnerability pre-check above.'
+    setup = read('setup', 'setup-interview.md')
+    refute_includes setup, 'bug/security/reliability'
+    assert_includes setup, 'Default: bug and reliability fixes on already-shipped features, once the failure is ' \
+                           'confirmed on the trunk. Confirm or adjust; security fixes go to ' \
+                           '[the vulnerability divert](../docs/reference/security-spine.md#6-the-vulnerability-divert), ' \
+                           'not the bypass.'
+    %w[config.template.yaml config.yaml].each do |file|
+      cfg = YAML.safe_load(File.read(File.join(ROOT, 'setup', file), encoding: 'UTF-8'))
+      bypass = cfg.dig('scope', 'bypass_scope_gate')
+      refute_includes bypass, 'security-fix', "setup/#{file} must not list security-fix in bypass_scope_gate"
+      assert_equal %w[bug-fix-on-shipped-feature reliability-fix], bypass, "setup/#{file}"
+    end
   end
 
   def test_a_supervised_request_names_the_item
