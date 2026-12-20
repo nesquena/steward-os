@@ -469,23 +469,30 @@ module ConfigContract
     end
   end
 
-  # Blank = nil, or a string that is empty or ALL whitespace. Uses a
-  # Unicode-aware whitespace class ([[:space:]] matches U+00A0 NBSP and friends,
-  # which String#strip does NOT) so a visually-blank value can't masquerade as a
-  # real one. This is the single non-blank-string predicate: schedule values,
-  # destinations, and string-array elements all route through it so a NBSP-only
-  # entry fails closed everywhere, not just where strip happens to catch it.
+  # Blank = nil, or a string that is empty or all whitespace / invisible
+  # Unicode format characters (\p{Cf}: U+200B zero-width space, U+FEFF BOM,
+  # etc.). Uses [[:space:]\p{Cf}] so a visually-blank value can't masquerade
+  # as a real one. This is the single non-blank-string predicate: schedule
+  # values, destinations, and string-array elements all route through it so an
+  # NBSP- or ZWSP-only entry fails closed everywhere.
   def self.blank?(value)
-    value.nil? || (value.is_a?(String) && value.match?(/\A[[:space:]]*\z/))
+    value.nil? || (value.is_a?(String) && value.match?(/\A[[:space:]\p{Cf}]*\z/))
   end
 
-  # Trim leading/trailing whitespace with the SAME Unicode-aware class blank?
-  # uses ([[:space:]] catches U+00A0 NBSP etc., which String#strip does not).
-  # Used to normalize strings before an equality comparison — e.g. the alarms_to
-  # alias check — so an NBSP-padded duplicate can't dodge a route-independence
-  # rule the way an ASCII-strip'd comparison would let it.
+  # Trim leading/trailing Unicode whitespace and invisible format characters
+  # with the SAME class blank? uses ([[:space:]\p{Cf}] catches U+00A0 NBSP,
+  # U+200B ZWSP, U+FEFF BOM, etc., which String#strip does not).
   def self.unicode_strip(str)
-    str.gsub(/\A[[:space:]]+|[[:space:]]+\z/, '')
+    str.gsub(/\A[[:space:]\p{Cf}]+|[[:space:]\p{Cf}]+\z/, '')
+  end
+
+  # Drop invisible format characters (\p{Cf}) anywhere in a string and trim
+  # Unicode whitespace at its edges. Shared by alarms_to_aliased?,
+  # repo_relative?, escapes_repo_root?, and normalize_job_name so invisible
+  # padding or interior zero-width chars can't dodge equality, path-escape, or
+  # job-name checks.
+  def self.strip_invisible(str)
+    unicode_strip(str.gsub(/\p{Cf}/, ''))
   end
 
   # No URI scheme, not absolute, not home-relative, not drive-qualified, and —
@@ -511,7 +518,7 @@ module ConfigContract
   def self.repo_relative?(path)
     return false if blank?(path)
 
-    normalized = path.tr('\\', '/')
+    normalized = strip_invisible(path).tr('\\', '/')
     return false if normalized.include?('://') || normalized.start_with?('/', '~')
     return false if normalized.match?(/\A[A-Za-z]:/)
     return false if escapes_repo_root?(normalized)
@@ -526,7 +533,8 @@ module ConfigContract
   # so a mixed-separator `..\x` is caught too.
   def self.escapes_repo_root?(path)
     depth = 0
-    path.tr('\\', '/').split('/').each do |segment|
+    strip_invisible(path).tr('\\', '/').split('/').each do |raw_segment|
+      segment = unicode_strip(raw_segment)
       next if segment.empty? || segment == '.'
 
       if segment == '..'
@@ -556,17 +564,18 @@ module ConfigContract
   # duplicates: the same string as security_contact, index_path, or any
   # capture-state path. The subtler "different string but same inbox" case is
   # not statically decidable and stays with the runtime preflight. Compared as
-  # trimmed strings so trailing whitespace can't dodge the check.
+  # stripped strings (invisible format chars removed, Unicode whitespace trimmed)
+  # so trailing whitespace or zero-width chars can't dodge the check.
   def self.alarms_to_aliased?(config, outputs)
     target = outputs['alarms_to']
     return false unless target.is_a?(String)
 
-    norm = unicode_strip(target)
+    norm = strip_invisible(target)
     return false if norm.empty?
 
     others = [config.dig('security', 'security_contact'), outputs['index_path']]
     others += CAPTURE_STATE_PATHS.map { |k| config.dig('issue_capture', k) }
-    others.any? { |o| o.is_a?(String) && unicode_strip(o) == norm }
+    others.any? { |o| o.is_a?(String) && strip_invisible(o) == norm }
   end
 
   def self.semantic_violations(config)
@@ -828,7 +837,7 @@ module ConfigContract
   # rules assume it is: an exact match would let a near-miss name slip past.
   # Invisible format characters (zero-width space, BOM) are dropped too.
   def self.normalize_job_name(name)
-    unicode_strip(name.gsub(/\p{Cf}/, '')).downcase.tr('_', '-')
+    strip_invisible(name).downcase.tr('_', '-')
   end
 
   def self.job_violations(config)

@@ -254,6 +254,39 @@ class RepoRelativeTest < Minitest::Test
     refute rel('C:/steward/index.md')
     refute rel('C:outside\\index.md'), 'drive-relative path is outside too'
   end
+
+  def test_whitespace_or_invisible_prefixed_outside_paths_are_not_repo_relative
+    [
+      ' /srv/steward/index.md',
+      "\u00A0/srv/steward/index.md",
+      "\u200B/srv/steward/index.md",
+      "\uFEFF/srv/steward/index.md",
+      ' ~/index.md',
+      "\u200B~/index.md",
+      ' C:\\steward\\index.md',
+      "\u200BC:/steward/index.md",
+      ' \\\\host\\share\\index.md',
+      ' ../public-site/vulns.md',
+      "\u200B../public-site/vulns.md",
+      "a/..\u200B/../escape",
+      'a/.. /../escape',
+      "http:\u200B//example.com/x"
+    ].each do |path|
+      refute rel(path), "expected outside-repo for #{path.inspect}"
+    end
+  end
+
+  def test_whitespace_or_invisible_padded_relative_paths_stay_repo_relative
+    [' state/index.md ', "\u200Bstate/index.md", 'state/my dir/index.md'].each do |path|
+      assert rel(path), "expected repo-relative for #{path.inspect}"
+    end
+  end
+
+  def test_invisible_only_paths_are_not_repo_relative
+    ["\u200B", "\uFEFF", " \u00A0\u200B\t"].each do |path|
+      refute rel(path), "expected blank path not repo-relative for #{path.inspect}"
+    end
+  end
 end
 
 
@@ -1365,6 +1398,53 @@ class SemanticTest < Minitest::Test
     cfg['security']['security_contact'] = 'ops@example.com'
     cfg['scheduled_jobs']['outputs']['alarms_to'] = "\u00A0ops@example.com\u00A0"
     assert_equal :error, rule(cfg, :alarms_to_independent).severity
+  end
+
+  def test_invisible_format_only_strings_count_as_blank
+    ["\u200B", "\uFEFF", " \u00A0\u200B\t"].each do |blank|
+      assert ConfigContract.blank?(blank), blank.inspect
+
+      cfg = base
+      cfg['scheduled_jobs']['outputs']['alarms_to'] = blank
+      assert_equal :error, rule(cfg, :alarms_to_required)&.severity, "alarms_to=#{blank.inspect}"
+
+      cfg = base
+      cfg['issue_capture']['queue_path'] = blank
+      assert_equal :error, rule(cfg, :capture_state_paths_required)&.severity, "queue_path=#{blank.inspect}"
+
+      cfg = base
+      cfg['scheduled_jobs']['jobs'][0]['every'] = blank
+      assert_equal :error, rule(cfg, :job_schedule_blank)&.severity, "every=#{blank.inspect}"
+
+      cfg = base
+      cfg['security']['security_sensitive_surfaces'] = ['auth', blank]
+      assert_equal :error, rule(cfg, :type_string_array)&.severity, "surfaces=#{blank.inspect}"
+
+      cfg = base
+      cfg['repositories'][0]['maintainers'] = ['alice', blank]
+      assert_equal :error, rule(cfg, :type_string_array)&.severity, "maintainers=#{blank.inspect}"
+    end
+    refute ConfigContract.blank?("a\u200Cb")
+  end
+
+  def test_alarms_to_invisible_char_duplicate_of_security_contact_is_not_independent
+    ["\u200Bops@example.com", "ops@example.com\uFEFF", "ops@\u200Bexample.com"].each do |dup|
+      cfg = base
+      cfg['security']['security_contact'] = 'ops@example.com'
+      cfg['scheduled_jobs']['outputs']['alarms_to'] = dup
+      assert_equal :error, rule(cfg, :alarms_to_independent)&.severity, "dup=#{dup.inspect}"
+    end
+  end
+
+  def test_padded_outside_index_still_warns_in_private_repo
+    [' ../public-site/vulns.md', "\u200B/var/tmp/public.md"].each do |outside|
+      cfg = base
+      cfg['repositories'][0]['visibility'] = 'private'
+      cfg['scheduled_jobs']['outputs']['index_path'] = outside
+      w = rule(cfg, :destinations_unverifiable)
+      assert w, "expected unverifiable warning for #{outside.inspect}"
+      assert_includes w.message, 'index_path', "expected index_path in warning for #{outside.inspect}"
+    end
   end
 
   def test_an_independent_alarms_to_is_fine
