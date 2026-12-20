@@ -1,9 +1,9 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Skills-contract lint. Fails (exit 1) when a lifecycle playbook or the config
-# template names a skill that has no skills/<name>/SKILL.md and is not declared
-# planned. Warnings (orphans) report but do not fail. See lib/skills_contract.rb.
+# Skills-contract lint. Fails (exit 1) on dangling skill references or index
+# drift, missing or drifted injection guards, or invalid SKILL.md YAML front
+# matter. Warnings (orphans) report but do not fail. See lib/skills_contract.rb.
 
 require_relative '../lib/skills_contract'
 

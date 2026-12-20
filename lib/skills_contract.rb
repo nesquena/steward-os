@@ -2,6 +2,7 @@
 
 require 'yaml'
 require 'set'
+require_relative 'config_contract'
 
 # Enforces the skills-vs-docs contract: every skill the playbooks and the config
 # template name must have a runnable skills/<name>/SKILL.md — or be declared as
@@ -159,34 +160,51 @@ module SkillsContract
   end
 
   # Pure. Every present skill opens with front matter a skill loader can read: a
-  # YAML mapping with a non-empty name and description. A plain scalar holding
-  # ": " is a YAML error, which leaves a loader with no name or description.
+  # single unambiguous YAML mapping (enforced via ConfigContract::ParseRules)
+  # with string name matching the skill directory and non-blank description.
   #
   # front_matter — skill => its raw front matter text, or nil when it has none
   def self.check_front_matter(front_matter)
-    front_matter.sort.filter_map do |s, text|
-      problem = front_matter_problem(text)
-      Violation.new(severity: :error, skill: s, message: problem) if problem
+    front_matter.sort.flat_map do |s, text|
+      front_matter_problems(s, text).map do |problem|
+        Violation.new(severity: :error, skill: s, message: problem)
+      end
     end
   end
 
-  def self.front_matter_problem(text)
-    return 'SKILL.md does not open with a --- front matter block' if text.nil?
+  def self.front_matter_problems(skill, text)
+    return ['SKILL.md does not open with a --- front matter block'] if text.nil?
 
-    data = YAML.safe_load(text)
-    return 'front matter is not a YAML mapping' unless data.is_a?(Hash)
+    # Front matter starts on SKILL.md line 2 (after the opening `---`). Prepending
+    # a newline shifts both ParseRules and Psych::SyntaxError to exact SKILL.md lines.
+    shifted = "\n#{text}"
+    parse_violations = ConfigContract::ParseRules.violations(shifted)
+    unless parse_violations.empty?
+      return parse_violations.map do |v|
+        prefix = v.key == '(document)' ? 'front matter' : "front matter #{v.key}"
+        "#{prefix}: #{v.message}"
+      end
+    end
 
-    # [[:space:]] matches Unicode whitespace (U+00A0 NBSP, etc.), matching ConfigContract.blank?.
-    missing = %w[name description].reject { |k| data[k].is_a?(String) && !data[k].match?(/\A[[:space:]]*\z/) }
-    "front matter has no #{missing.join(' or ')}" unless missing.empty?
+    data = YAML.safe_load(shifted)
+    return ['front matter is not a YAML mapping'] unless data.is_a?(Hash)
+
+    problems = []
+    missing = %w[name description].select { |k| ConfigContract.blank?(data[k]) }
+    non_string = %w[name description].reject { |k| data[k].nil? || data[k].is_a?(String) }
+    problems << "front matter has no #{missing.join(' or ')}" unless missing.empty?
+    non_string.each { |k| problems << "front matter #{k} must be a string" }
+    if data['name'].is_a?(String) && !ConfigContract.blank?(data['name']) && data['name'] != skill
+      problems << "front matter name #{data['name'].inspect} does not match directory #{skill.inspect}"
+    end
+    problems
   rescue Psych::SyntaxError => e
-    # The text starts on the line after the opening `---`.
-    "front matter is not valid YAML (#{e.problem}, SKILL.md line #{e.line + 1}); " \
-      "for example, a value holding ': ' needs quotes"
+    ["front matter is not valid YAML (#{e.problem}, SKILL.md line #{e.line}); " \
+     "for example, a value holding ': ' needs quotes"]
   rescue Psych::Exception => e
-    "front matter is not valid YAML (#{e.message})"
+    ["front matter is not valid YAML (#{e.message})"]
   end
-  private_class_method :front_matter_problem
+  private_class_method :front_matter_problems
 
   # Repo readers. Each is small and testable against real files.
   module Extract

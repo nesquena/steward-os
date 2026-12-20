@@ -24,6 +24,10 @@ they read your project's [`config.yaml`](../setup/config.template.yaml) for the 
 ## How skills are written here
 - **Generic, not project-specific.** A skill says "read the test command from config and run it,"
   not a hardcoded command. Your `config.yaml` supplies the specifics.
+- **Readable YAML front matter.** Every `SKILL.md` opens with a `---` YAML block declaring `name`
+  (matching its directory name) and a non-empty `description` (quote values holding `: `). The
+  skills-contract lint checks every skill's front matter with the same YAML parse rules as
+  `bin/config-lint`.
 - **Trigger + steps + pitfalls + verification.** Each skill states when to load it, numbered steps,
   the traps to avoid, and how to confirm it worked.
 - **Injection guard first.** A skill a model runs over content from outside the maintainers opens with
