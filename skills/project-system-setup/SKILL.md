@@ -22,7 +22,7 @@ and produces the project's `config.yaml` from the
      posture, secrets & safety (questions 19 and 20 always; 18 if any autonomous public write), and
      the alarms route (question 22).
    - Optional: chat/community, mentions, the rest of scheduled jobs, labels & contributor trust
-     (Section 8).
+     (Section 8), and a recurring consolidation pass (Section 9).
 3. **Confirm each answer** before writing it. Never guess — an unanswered question becomes a
    documented TODO in the output, not an assumption.
 4. **Write `config.yaml`** from the template with the collected answers. Validate it parses, then run

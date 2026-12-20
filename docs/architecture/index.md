@@ -63,7 +63,10 @@ Reviewer are kept separate so nothing ships on a single agent's say-so.
 The meta-role: triage prioritization, contributor relationships, community presence, release
 cadence, and — crucially — **watching the other three.** The Steward runs the digests, maintains
 the trust ledger, prepares announcements, and operates the watchdogs that fact-check autonomous
-actions. It's the role that makes the system *sustainable* rather than just *functional*.
+actions. Where a project opts in at setup, it also runs an infrequent, Band-B
+[consolidation pass](../playbooks/working-with-other-agents.md#owning-a-shared-asset) over the whole
+project, proposing merges, cuts and clarifications to the human rather than applying them. It's the
+role that makes the system *sustainable* rather than just *functional*.
 
 > **Why four and not one blob?** Because the riskiest failures happen when the roles blur — when
 > the thing that *reviews* a change is also the thing that *merges* it, or when the thing that

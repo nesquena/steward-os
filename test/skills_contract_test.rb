@@ -1726,3 +1726,43 @@ class NamedFixIsAHypothesisContractTest < Minitest::Test
                     'suggestion ' + LINK
   end
 end
+
+class ConsolidationPassContractTest < Minitest::Test
+  # Steward's optional recurring consolidation pass has one home in
+  # working-with-other-agents.md; architecture and setup link to it.
+  def read(*path)
+    File.read(File.join(ROOT, *path), encoding: 'UTF-8').gsub(/\s+/, ' ')
+  end
+
+  def test_consolidation_pass_home_covers_scope_band_and_skip_rules
+    home = read('docs', 'playbooks', 'working-with-other-agents.md')
+    assert_includes home, 'A steward can run the same Band-B pass over the whole project it stewards — ' \
+                          'code, docs, configuration and agent instructions — using the ' \
+                          '[change-together lens](../reference/coding-principles.md#what-changes-together-lives-together):'
+    assert_includes home, 'It proposes one list with reasons rather than applying changes; each approved ' \
+                          'change ships as its own PR through the gate.'
+    assert_includes home, 'Skip the pass during a release freeze, on a young project with little to ' \
+                          'consolidate, or where maintainers run their own refactoring cadence; when ' \
+                          'nothing is worth changing, say so in one line and leave the repo alone.'
+  end
+
+  def test_steward_role_links_to_consolidation_pass
+    arch = read('docs', 'architecture', 'index.md')
+    steward = arch[/### 4\. Steward.*?(?=> \*\*Why four)/m].to_s
+    assert_includes steward, 'Where a project opts in at setup, it also runs an infrequent, Band-B ' \
+                             '[consolidation pass](../playbooks/working-with-other-agents.md#owning-a-shared-asset) ' \
+                             'over the whole project, proposing merges, cuts and clarifications to the ' \
+                             'human rather than applying them.'
+  end
+
+  def test_setup_interview_and_skill_offer_optional_consolidation_pass
+    setup = read('setup', 'setup-interview.md')
+    assert_includes setup, '## Section 9 — Consolidation pass *(optional)*'
+    q25 = setup[/ 25\. \*\*.*?(?=---|\z)/m].to_s
+    assert_includes q25, 'Do you want a recurring consolidation and simplification pass?'
+    assert_includes q25, 'No `config.yaml` key holds this pass;'
+    assert_includes q25, '[consolidation pass](../docs/playbooks/working-with-other-agents.md#owning-a-shared-asset)'
+    step2 = read('skills', 'project-system-setup', 'SKILL.md')[/ 2\. \*\*.*?(?= 3\. \*\*)/m].to_s
+    assert_includes step2, 'labels & contributor trust (Section 8), and a recurring consolidation pass (Section 9).'
+  end
+end

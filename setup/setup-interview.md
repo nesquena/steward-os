@@ -210,6 +210,16 @@ The system can't screen PRs/issues for fit without knowing what "fits."
     `half_life_days` stand until tuned. →
     [contributor recognition](../docs/lifecycle/contributor-recognition.md).
 
+## Section 9 — Consolidation pass *(optional)*
+25. **Do you want a recurring consolidation and simplification pass?** An infrequent, Band-B read
+    of the whole project (code, docs, config and agent instructions) that proposes one list of
+    merges, cuts and clarifications to the human rather than applying them. Name the cadence (for
+    example, every two weeks) and when to skip it (such as during a release freeze), or skip it
+    for a young project or one whose maintainers run their own refactoring cadence. No
+    `config.yaml` key holds this pass; note the cadence alongside your schedule or mark it
+    skipped. →
+    [consolidation pass](../docs/playbooks/working-with-other-agents.md#owning-a-shared-asset).
+
 ---
 
 ## What the interview produces
