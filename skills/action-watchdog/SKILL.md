@@ -17,7 +17,13 @@ description: Independently fact-check the autonomous actions the system took (is
 2. **Re-verify each action against LIVE ground truth, independently:**
    - **Autonomous closes** ([`issue-autoclose`](../issue-autoclose/SKILL.md)): is the issue still
      closed? Is the cited PR actually merged and does it still link the issue? Does the cited release
-     tag actually contain the merge commit? Was it reopened with a complaint? → any mismatch = 🔴.
+     tag actually contain the merge commit? Is the cited tag a release tag (not marked pre-release by
+     the host, with no pre-release suffix, and not one that moves from release to release)? Does the
+     [release record](../release-pipeline/SKILL.md#the-release-record) hold a `verified` entry for
+     that tag and its commit? Does any commit between the merge and the tag say it reverts the PR
+     (`This reverts commit <sha>` naming its merge commit or a commit of it)? Was it reopened with a
+     complaint? → any mismatch = 🔴. Re-derive the tag, its pre-release status, containment and
+     reverts live from the repository; the record is evidence for step 5's outcome only.
    - **Autonomous labels** ([`label-sync`](../label-sync/SKILL.md)): for each ledger'd label, does it
      still match its source signal, is it within the declared `labels:` allowlist, and was it
      *add-only* — i.e. did the job avoid removing, reassigning, or overriding a human-applied label?
@@ -69,6 +75,8 @@ description: Independently fact-check the autonomous actions the system took (is
 
 ## Verification
 - Deliberately record a *wrong* action (in a test ledger) and confirm the watchdog flags it 🔴.
+- Record a test close that cites a pre-release tag, a release with no `verified` entry in the
+  release record, or a tag whose range holds a revert of the PR, and confirm each is flagged 🔴.
 - On a repository declared `host_closes_on_merge: false`, merge a PR that closes a test issue with
   the host's closing on, and confirm the watchdog flags it 🟡.
 - On a clean state, the watchdog is silent.

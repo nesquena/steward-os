@@ -43,8 +43,9 @@ way); if it doesn't say, ask the operator.
 Steps 1–5 can also run as a read-only check while a human still owns the publish, the common case
 for a hand-published package. The precondition below holds for the check as for any other run. The
 check pushes, merges, stamps, tags, publishes, deploys, closes and comments on nothing; the only
-thing it keeps is step 4's candidate and digest, where step 4 keeps them. It reports each step's
-result to that human. For a PR not yet merged: whether its head is current on trunk (step 1),
+things it keeps are step 4's candidate and digest, where step 4 keeps them, and step 5's entry in
+the [release record](#the-release-record). It reports each step's result to that human. For a PR
+not yet merged: whether its head is current on trunk (step 1),
 whether the credit holds (step 2) and how the merge would keep attribution (step 3); it has no
 release commit yet, so the check stops there and says so. For a release cut from trunk: each merge's
 receipt and every other commit, as above. For a release commit the human names (cut from trunk, or
@@ -167,7 +168,8 @@ who already pulled or deployed, so a merge isn't
    kept digest for this release commit, is a mismatch: stop, step 6 waits, and a human decides
    whether to yank the release or fix forward. Where a comparison was due, no receipt, or an old or
    incomplete one (another release commit, or digests other than the two compared), means it isn't
-   finished: step 6 waits until a current one is kept.
+   finished: step 6 waits until a current one is kept. Once step 5 reaches an outcome, verified or
+   failed, append the release's entry to the [release record](#the-release-record).
 6. **Close + credit [6].** The release covers every PR it contains, not just the one this run
    merged: each merged PR whose merge commit (the commit the host records for the merge, whatever
    the merge style) this tag contains and no other release tag contains (test each with
@@ -225,6 +227,29 @@ trailer exists; it does **not** prove the *name* is right.
 - If you can, make it a check: confirm each credited handle matches an author/co-author of the
   commits being shipped, and fail the release if a credited name matches nobody in the change.
 
+## The release record
+
+Step 5's outcome belongs to one release, not to the project's configuration, so it's kept per
+release. When step 5 reaches an outcome, append one entry for the release: its tag, its release
+commit, the outcome (`verified` when every part of "shipped" that step 5 checks held, `failed` when
+step 5 stopped on a mismatch or a failed deploy), and the time. Keep it where step 4 keeps the
+candidate and digest, outside anything a contributor can write, like the sandbox rule's receipt (a
+project that publishes no artifact keeps it in the same kind of place). One entry per release,
+append-only: an entry is never edited, so a release that failed stays failed, and fixing forward is
+a new release with its own entry. While step 6 waits on a digest no source gives yet, or on an
+unfinished comparison, step 5 has no outcome, and nothing is appended.
+
+[`issue-autoclose`](../issue-autoclose/SKILL.md) step 2 closes only on a release whose entry says
+`verified`, and the [watchdog](../action-watchdog/SKILL.md)'s "Autonomous closes" check reads the
+same entry. They read only the outcome, never `shipped_means`, which is free text. The record is
+evidence of step 5's outcome and nothing else: whether the tag is a pre-release or moves, what it
+contains, and any revert are read live from the repository.
+
+Whoever cuts a release without this skill (tagging and publishing by hand) appends the same entry
+once they have checked what `shipped_means` names, or `issue-autoclose` closes nothing that release
+contains and routes each such issue to a human. A release cut before the record existed has no
+entry, so the same holds for it until someone appends one.
+
 ## Pitfalls
 - **A rebased/absorbed PR may not auto-close.** Confirm the source PR closed and step 6 closed its
   issues; a "released" claim is wrong if a constituent PR quietly stayed open (the rebased-PR-close
@@ -246,7 +271,10 @@ trailer exists; it does **not** prove the *name* is right.
   contributor-writable thread.
 - A release cut from trunk was tagged by a human, on the release commit step 4 passed.
 - A read-only check pushed nothing to the project's repository, wrote nothing to the host, the
-  registry or a deploy target, and kept only step 4's candidate and digest.
+  registry or a deploy target, and kept only step 4's candidate and digest and step 5's
+  release-record entry.
+- Each release that reached an outcome in step 5 has one entry in the release record (tag, release
+  commit, `verified` or `failed`, time), appended and never edited.
 - The author is credited identically on every surface, and the handle is the real author of the work.
 - Every PR the release contains, and every issue each links as closing, is closed with version +
   thanks, except an issue a human holds, which stays open and is named to the maintainer; the

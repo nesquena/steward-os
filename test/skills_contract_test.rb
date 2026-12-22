@@ -333,8 +333,9 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes load, 'Steps 1–5 can also run as a read-only check while a human still owns the publish, the ' \
                           'common case for a hand-published package. The precondition below holds for the check as ' \
                           'for any other run. The check pushes, merges, stamps, tags, publishes, deploys, closes and ' \
-                          'comments on nothing; the only thing it keeps is step 4\'s candidate and digest, where step ' \
-                          '4 keeps them. It reports each step\'s result to that human. For a PR not yet merged: ' \
+                          'comments on nothing; the only things it keeps are step 4\'s candidate and digest, where ' \
+                          'step 4 keeps them, and step 5\'s entry in the [release record](#the-release-record). It ' \
+                          'reports each step\'s result to that human. For a PR not yet merged: ' \
                           'whether its head is current on trunk (step 1), whether the credit holds (step 2) and how ' \
                           'the merge would keep attribution (step 3); it has no release commit yet, so the check ' \
                           'stops there and says so. For a release cut from trunk: each merge\'s receipt and every ' \
@@ -351,7 +352,8 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes load, 'This skill is Band B, and it stays there — a human owns the final merge call.'
     assert_includes skill.split('## Verification').last,
                     'A read-only check pushed nothing to the project\'s repository, wrote nothing to the host, the ' \
-                    'registry or a deploy target, and kept only step 4\'s candidate and digest.'
+                    'registry or a deploy target, and kept only step 4\'s candidate and digest and step 5\'s ' \
+                    'release-record entry.'
   end
 
   def test_proactive_sweep_keeps_bands_and_the_inner_rings
@@ -1724,5 +1726,116 @@ class NamedFixIsAHypothesisContractTest < Minitest::Test
     assert_includes read('docs', 'lifecycle', 'contributor-recognition.md'),
                     'with the failure and its repro first and any cause or fix you suggest labeled as a ' \
                     'suggestion ' + LINK
+  end
+end
+
+class ReleaseRecordContractTest < Minitest::Test
+  # issue-autoclose closes only on a release whose step 5 outcome is recorded as verified, waits on no
+  # release, routes a release with no verified entry or with a revert, and the watchdog re-derives the
+  # rest live (#44). Whitespace-folded, so a re-wrap doesn't break the pin.
+  def read(*path)
+    File.read(File.join(ROOT, *path), encoding: 'UTF-8').gsub(/\s+/, ' ')
+  end
+
+  def step(skill, num)
+    text = read('skills', skill, 'SKILL.md')
+    found = text[/ #{num}\. \*\*.*?(?= #{num + 1}\. \*\*|\z)/m] or flunk("#{skill} step #{num} missing")
+    found.split(/ ## /).first
+  end
+
+  def section(skill, heading)
+    read('skills', skill, 'SKILL.md')[/## #{Regexp.escape(heading)} .*?(?= ## |\z)/m] or
+      flunk("#{skill} section #{heading} missing")
+  end
+
+  def test_release_pipeline_defines_the_release_record_once
+    record = section('release-pipeline', 'The release record')
+    assert_includes record, 'When step 5 reaches an outcome, append one entry for the release: its tag, its ' \
+                            'release commit, the outcome (`verified` when every part of "shipped" that step 5 ' \
+                            'checks held, `failed` when step 5 stopped on a mismatch or a failed deploy), and the ' \
+                            'time.'
+    assert_includes record, 'Keep it where step 4 keeps the candidate and digest, outside anything a contributor ' \
+                            'can write, like the sandbox rule\'s receipt (a project that publishes no artifact ' \
+                            'keeps it in the same kind of place).'
+    assert_includes record, 'One entry per release, append-only: an entry is never edited, so a release that ' \
+                            'failed stays failed, and fixing forward is a new release with its own entry.'
+    assert_includes record, 'While step 6 waits on a digest no source gives yet, or on an unfinished comparison, ' \
+                            'step 5 has no outcome, and nothing is appended.'
+    assert_includes record, 'They read only the outcome, never `shipped_means`, which is free text.'
+    assert_includes record, 'The record is evidence of step 5\'s outcome and nothing else: whether the tag is a ' \
+                            'pre-release or moves, what it contains, and any revert are read live from the ' \
+                            'repository.'
+    assert_includes record, 'Whoever cuts a release without this skill (tagging and publishing by hand) appends ' \
+                            'the same entry once they have checked what `shipped_means` names, or ' \
+                            '`issue-autoclose` closes nothing that release contains and routes each such issue to ' \
+                            'a human. A release cut before the record existed has no entry, so the same holds for ' \
+                            'it until someone appends one.'
+    assert_includes step('release-pipeline', 5), 'Once step 5 reaches an outcome, verified or failed, append the ' \
+                                                 'release\'s entry to the [release record](#the-release-record).'
+    assert_includes read('skills', 'release-pipeline', 'SKILL.md').split('## Verification').last,
+                    'Each release that reached an outcome in step 5 has one entry in the release record (tag, ' \
+                    'release commit, `verified` or `failed`, time), appended and never edited.'
+  end
+
+  def test_autoclose_step_two_closes_only_on_a_verified_release
+    s2 = step('issue-autoclose', 2)
+    assert_includes s2, 'A release here is a release tag that contains the merge commit ' \
+                        '(`git merge-base --is-ancestor`), read as `release-pipeline` step 6 reads one: a tag the ' \
+                        'host marks pre-release, or whose name carries a pre-release suffix such as `-rc.1`, is not ' \
+                        'a release tag, and neither is a tag that moves from release to release, such as `v1`, ' \
+                        '`latest` or `stable`.'
+    assert_includes s2, "That's a wait, not a hold: leave the issue open and unrouted"
+    assert_includes s2, 'When a release tag does contain the merge (and `style` isn\'t `continuous`), pick the ' \
+                        'earliest release tag that contains the merge and whose entry in the ' \
+                        '[release record](../release-pipeline/SKILL.md#the-release-record) says `verified` and ' \
+                        'names that tag\'s commit: any verified release will do, so one that failed step 5 doesn\'t ' \
+                        'stop a later one that shipped.'
+    assert_includes s2, 'Read only the entry\'s outcome, never `shipped_means`, which is free text.'
+    assert_includes s2, 'If a release tag contains the merge but none has such an entry (no entry, an incomplete ' \
+                        'one, or `failed`), don\'t close: route the candidate to a human.'
+    assert_includes s2, 'Then read the commits between the merge commit and the picked tag ' \
+                        '(`git log <merge>..<tag>`): if any says `This reverts commit <sha>` naming the PR\'s merge ' \
+                        'commit or a commit of it, don\'t close: route the candidate to a human. Don\'t try to work ' \
+                        'out whether a later commit restored the fix: commit text can be written by contributors, ' \
+                        'so here it may only ever stop a close.'
+    # Waiting stays apart from routing: the continuous-model rule is unchanged.
+    assert_includes s2, "Under `style: continuous` no release tag is coming, so there's nothing to wait for: " \
+                        'route the candidate to a human'
+  end
+
+  def test_autoclose_verification_and_pitfalls_name_the_record
+    autoclose = read('skills', 'issue-autoclose', 'SKILL.md')
+    verification = autoclose.split('## Verification').last
+    assert_includes verification, 'Only closes on a release whose entry in the release record says `verified`; a ' \
+                                  'release that contains the merge with no such entry routes the issue to a human ' \
+                                  'and closes nothing.'
+    assert_includes verification, 'A pre-release or moving tag is not a release: an issue whose merge only such a ' \
+                                  'tag contains waits, unrouted.'
+    assert_includes verification, 'A commit between the merge and the picked tag that says it reverts the PR ' \
+                                  'routes the issue to a human; the job never decides a revert was restored.'
+    assert_includes autoclose, '**Reading `shipped_means`.** It\'s free text, so the job never interprets it: ' \
+                               'step 5\'s outcome comes only from the release record\'s entry.'
+  end
+
+  def test_watchdog_re_derives_the_release_live
+    watchdog = read('skills', 'action-watchdog', 'SKILL.md')
+    assert_includes watchdog, 'Is the cited tag a release tag (not marked pre-release by the host, with no ' \
+                              'pre-release suffix, and not one that moves from release to release)? Does the ' \
+                              '[release record](../release-pipeline/SKILL.md#the-release-record) hold a `verified` ' \
+                              'entry for that tag and its commit? Does any commit between the merge and the tag say ' \
+                              'it reverts the PR (`This reverts commit <sha>` naming its merge commit or a commit of ' \
+                              'it)?'
+    assert_includes watchdog, 'Re-derive the tag, its pre-release status, containment and reverts live from the ' \
+                              'repository; the record is evidence for step 5\'s outcome only.'
+    assert_includes watchdog.split('## Verification').last,
+                    'Record a test close that cites a pre-release tag, a release with no `verified` entry in the ' \
+                    'release record, or a tag whose range holds a revert of the PR, and confirm each is flagged 🔴.'
+  end
+
+  def test_issue_lifecycle_gate_names_a_verified_release
+    assert_includes read('docs', 'lifecycle', 'issue-lifecycle.md'),
+                    '- the merge commit is contained in a release tag (not a pre-release or a moving tag) whose ' \
+                    'entry in `release-pipeline`\'s release record says step 5 verified it, with no revert of the ' \
+                    'fix between the merge and that tag (provably shipped, not just on the trunk), **and**'
   end
 end
