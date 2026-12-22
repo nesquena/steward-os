@@ -215,27 +215,34 @@ class RepoRelativeTest < Minitest::Test
     ConfigContract.repo_relative?(path)
   end
 
+  def outside(path)
+    ConfigContract.outside_repo?(path)
+  end
+
   def test_plain_relative_paths_are_repo_relative
-    assert rel('state/index.md')
-    assert rel('./index.md')
-    assert rel('a/b/../c.md') # normalizes to a/c.md, still inside
-    assert rel('index.md')
+    ['state/index.md', './index.md', 'a/b/../c.md', 'index.md'].each do |path|
+      assert rel(path), "expected repo-relative for #{path.inspect}"
+      refute outside(path), "expected not outside-repo for #{path.inspect}"
+    end
   end
 
   def test_absolute_and_home_and_uri_are_not_repo_relative
-    refute rel('/srv/steward/index.md')
-    refute rel('~/index.md')
-    refute rel('https://example.com/x')
-    refute rel('file:///etc/passwd')
+    ['/srv/steward/index.md', '~/index.md', 'https://example.com/x', 'file:///etc/passwd'].each do |path|
+      refute rel(path), "expected not repo-relative for #{path.inspect}"
+      assert outside(path), "expected outside-repo for #{path.inspect}"
+    end
   end
 
   def test_dotdot_escape_is_not_repo_relative
-    refute rel('../public-site/vulns.md')
-    refute rel('state/../../outside.md')
+    ['../public-site/vulns.md', 'state/../../outside.md'].each do |path|
+      refute rel(path), "expected not repo-relative for #{path.inspect}"
+      assert outside(path), "expected outside-repo for #{path.inspect}"
+    end
   end
 
   def test_resolving_back_to_the_repo_root_is_not_strictly_inside
     refute rel('state/../') # depth 0 — the root itself, not a file inside
+    assert outside('state/../')
   end
 
   # Regression: a backslash-rooted or UNC path must be classified outside the
@@ -243,19 +250,29 @@ class RepoRelativeTest < Minitest::Test
   # first, these slipped through as repo-relative and were omitted from the
   # unverifiable warning — the double-suppression the traversal fix closed.
   def test_backslash_rooted_and_unc_paths_are_not_repo_relative
-    refute rel('\\srv\\steward\\index.md'), 'backslash-rooted path escapes'
-    refute rel('\\\\host\\share\\index.md'), 'UNC path is outside the repo'
-    refute rel('..\\public\\x.md'), 'backslash traversal escapes'
-    refute rel('state\\..\\..\\x'), 'mixed-separator traversal escapes'
+    [
+      ['\\srv\\steward\\index.md', 'backslash-rooted path escapes'],
+      ['\\\\host\\share\\index.md', 'UNC path is outside the repo'],
+      ['..\\public\\x.md', 'backslash traversal escapes'],
+      ['state\\..\\..\\x', 'mixed-separator traversal escapes']
+    ].each do |path, msg|
+      refute rel(path), msg
+      assert outside(path), msg
+    end
   end
 
   def test_drive_qualified_paths_are_not_repo_relative
-    refute rel('C:\\steward\\index.md')
-    refute rel('C:/steward/index.md')
-    refute rel('C:outside\\index.md'), 'drive-relative path is outside too'
+    [
+      ['C:\\steward\\index.md', nil],
+      ['C:/steward/index.md', nil],
+      ['C:outside\\index.md', 'drive-relative path is outside too']
+    ].each do |path, msg|
+      refute rel(path), msg
+      assert outside(path), msg
+    end
   end
 
-  def test_whitespace_or_invisible_prefixed_outside_paths_are_not_repo_relative
+  def test_whitespace_or_invisible_prefixed_outside_paths_fail_closed_both_ways
     [
       ' /srv/steward/index.md',
       "\u00A0/srv/steward/index.md",
@@ -270,21 +287,25 @@ class RepoRelativeTest < Minitest::Test
       "\u200B../public-site/vulns.md",
       "a/..\u200B/../escape",
       'a/.. /../escape',
+      'state/.. /../index.md',
       "http:\u200B//example.com/x"
     ].each do |path|
-      refute rel(path), "expected outside-repo for #{path.inspect}"
+      assert rel(path), "expected repo-relative (raw) for #{path.inspect}"
+      assert outside(path), "expected outside-repo (stripped) for #{path.inspect}"
     end
   end
 
   def test_whitespace_or_invisible_padded_relative_paths_stay_repo_relative
     [' state/index.md ', "\u200Bstate/index.md", 'state/my dir/index.md'].each do |path|
       assert rel(path), "expected repo-relative for #{path.inspect}"
+      refute outside(path), "expected not outside-repo for #{path.inspect}"
     end
   end
 
   def test_invisible_only_paths_are_not_repo_relative
-    ["\u200B", "\uFEFF", " \u00A0\u200B\t"].each do |path|
+    ["\u200B", "\uFEFF", " \u00A0\u200B\t", '', nil].each do |path|
       refute rel(path), "expected blank path not repo-relative for #{path.inspect}"
+      refute outside(path), "expected blank path not outside-repo for #{path.inspect}"
     end
   end
 end
@@ -846,8 +867,10 @@ class SemanticTest < Minitest::Test
   end
 
   def test_gitlab_and_spellings_of_a_switch_host_are_refused
-    ['gitlab.com', 'GitHub.com', ' github.com ', "\u200Bgithub.com", 'www.github.com', 'github.com.',
-     'github.com:443', 'WWW.GitHub.com.:443'].each { |h| refute_empty closing(true, hosts: [h]), h.inspect }
+    ['gitlab.com', 'GitHub.com', ' github.com ', "\u200Bgithub.com", "git\u200Bhub.com",
+     'www.github.com', 'github.com.', 'github.com:443', 'WWW.GitHub.com.:443'].each do |h|
+      refute_empty closing(true, hosts: [h]), h.inspect
+    end
   end
 
   # A URL never reaches this rule: the type phase refuses it, so the lint still fails.
@@ -1110,9 +1133,11 @@ class SemanticTest < Minitest::Test
   end
 
   def test_an_invisible_format_character_does_not_hide_a_job_name
-    cfg = with_jobs({ 'name' => "issue-capture\u200B", 'every' => '1h', 'enabled' => true, 'agent' => true })
-    cfg['issue_capture']['enabled'] = false
-    assert rule(cfg, :job_flag_agree)
+    ["issue-capture\u200B", "issue-\u200Bcapture"].each do |name|
+      cfg = with_jobs({ 'name' => name, 'every' => '1h', 'enabled' => true, 'agent' => true })
+      cfg['issue_capture']['enabled'] = false
+      assert rule(cfg, :job_flag_agree), name.inspect
+    end
   end
 
   def test_the_capture_job_on_with_capture_off_is_refused
@@ -1236,6 +1261,28 @@ class SemanticTest < Minitest::Test
     cfg['issue_capture']['capture_marker'] = ''
     cfg['scheduled_jobs']['jobs'][0]['enabled'] = false
     assert_equal :error, rule(cfg, :reaction_needs_watchdog).severity
+  end
+
+  def test_invisible_or_whitespace_marker_and_reaction_still_require_watchdog
+    ["\u200B", "\uFEFF", ' ', "\u00A0"].each do |val|
+      cfg = base
+      cfg['scheduled_jobs']['jobs'][0]['enabled'] = false
+      cfg['issue_capture']['capture_marker'] = val
+      assert_equal :error, rule(cfg, :marker_needs_watchdog)&.severity, "marker=#{val.inspect}"
+
+      cfg = base
+      cfg['scheduled_jobs']['jobs'][0]['enabled'] = false
+      cfg['issue_capture']['capture_marker'] = ''
+      cfg['community']['chat']['capture_reaction'] = val
+      assert_equal :error, rule(cfg, :reaction_needs_watchdog)&.severity, "reaction=#{val.inspect}"
+    end
+
+    cfg = base
+    cfg['scheduled_jobs']['jobs'][0]['enabled'] = false
+    cfg['issue_capture']['capture_marker'] = ''
+    cfg['community']['chat']['capture_reaction'] = ''
+    assert_nil rule(cfg, :marker_needs_watchdog)
+    assert_nil rule(cfg, :reaction_needs_watchdog)
   end
 
   def test_monitor_without_capture_core_is_an_error
@@ -1436,14 +1483,47 @@ class SemanticTest < Minitest::Test
     end
   end
 
+  def test_alarms_to_plain_duplicate_of_invisible_char_other_destination_is_not_independent
+    ["\u200Bops@example.com", "ops@\u200Bexample.com"].each do |contact|
+      cfg = base
+      cfg['security']['security_contact'] = contact
+      cfg['scheduled_jobs']['outputs']['alarms_to'] = 'ops@example.com'
+      assert_equal :error, rule(cfg, :alarms_to_independent)&.severity, "contact=#{contact.inspect}"
+    end
+
+    cfg = base
+    cfg['scheduled_jobs']['outputs']['index_path'] = "/var/steward/index.md\uFEFF"
+    cfg['scheduled_jobs']['outputs']['alarms_to'] = '/var/steward/index.md'
+    assert_equal :error, rule(cfg, :alarms_to_independent)&.severity, 'index_path with BOM'
+
+    cfg = base
+    cfg['issue_capture']['ledger_path'] = "/var/steward/\u200Bledger.md"
+    cfg['scheduled_jobs']['outputs']['alarms_to'] = '/var/steward/ledger.md'
+    assert_equal :error, rule(cfg, :alarms_to_independent)&.severity, 'ledger_path with ZWSP'
+  end
+
   def test_padded_outside_index_still_warns_in_private_repo
-    [' ../public-site/vulns.md', "\u200B/var/tmp/public.md"].each do |outside|
+    [' ../public-site/vulns.md', "\u200B/var/tmp/public.md", 'state/.. /../index.md'].each do |outside|
       cfg = base
       cfg['repositories'][0]['visibility'] = 'private'
       cfg['scheduled_jobs']['outputs']['index_path'] = outside
       w = rule(cfg, :destinations_unverifiable)
       assert w, "expected unverifiable warning for #{outside.inspect}"
       assert_includes w.message, 'index_path', "expected index_path in warning for #{outside.inspect}"
+    end
+  end
+
+  def test_padded_or_invisible_outside_paths_still_error_in_public_repo
+    [' /srv/i.md', "\u200B/srv/i.md", 'state/.. /../index.md', ' ../public-site/vulns.md'].each do |path|
+      cfg = base
+      cfg['repositories'][0]['visibility'] = 'public'
+      cfg['scheduled_jobs']['outputs']['index_path'] = path
+      assert_equal :error, rule(cfg, :index_not_public)&.severity, "index=#{path.inspect}"
+
+      cfg = base
+      cfg['repositories'][0]['visibility'] = 'public'
+      cfg['issue_capture']['queue_path'] = path
+      assert_equal :error, rule(cfg, :state_paths_not_public)&.severity, "queue=#{path.inspect}"
     end
   end
 
