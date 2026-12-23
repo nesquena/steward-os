@@ -1760,24 +1760,27 @@ class ConsolidationPassContractTest < Minitest::Test
     assert_includes setup, '## Section 9 — Consolidation pass *(optional)*'
     q25 = setup[/ 25\. \*\*.*?(?=---|\z)/m].to_s
     assert_includes q25, 'Do you want a recurring consolidation and simplification pass?'
-    assert_includes q25, 'No `config.yaml` key holds this pass: if you opt in, record the cadence and skip ' \
-                         'rules in the recommended starting job set with a TODO to schedule it in your runner; ' \
-                         'if you say "skip / not yet," list it as a TODO; if you decline it, leave no TODO.'
+    assert_includes q25, 'Name the cadence (for example, every two weeks) and when to pause it (such as during ' \
+                         'a release freeze); decline it if maintainers run their own refactoring cadence, or say ' \
+                         '"not yet" for a young project.'
+    assert_includes q25, 'No `config.yaml` key holds this pass — don\'t add it to `scheduled_jobs`, since no ' \
+                         'skill ships for it: if you opt in, record the cadence and pause rules in the ' \
+                         'recommended starting job set with a TODO to schedule it in your runner; if you say ' \
+                         '"not yet," list it as a TODO; if you decline it, leave no TODO.'
     assert_includes q25, '[consolidation pass](../docs/playbooks/working-with-other-agents.md#owning-a-shared-asset)'
     produces = setup[/## What the interview produces .*?\z/m].to_s
     refute_includes produces, 'capturing every answer.'
-    assert_includes produces, 'capturing every configured answer (answers without a config key — Section 0\'s ' \
-                              'shape answers and scoreboard location, and Section 9\'s consolidation-pass ' \
-                              'cadence — stay out of `config.yaml` and go into the TODO list and recommended ' \
-                              'job set below).'
-    assert_includes produces, 'A recommended **starting job set** based on your autonomy posture (including ' \
-                              'the consolidation-pass cadence and skip rules if opted in).'
+    refute_includes produces, "Section 0's shape answers"
+    assert_includes produces, 'capturing every answer that has a config key; where one has none, its question ' \
+                              'says what happens to it.'
+    assert_includes produces, '- A recommended **starting job set** based on your autonomy posture.'
     skill = read('skills', 'project-system-setup', 'SKILL.md')
     step2 = skill[/ 2\. \*\*.*?(?= 3\. \*\*)/m].to_s
     assert_includes step2, 'labels & contributor trust (Section 8), and a recurring consolidation pass (Section 9).'
     step5 = skill[/ 5\. \*\*.*?(?= 6\. \*\*)/m].to_s
-    assert_includes step5, 'If Section 9 opted into a consolidation pass, include its cadence and skip rules in ' \
+    assert_includes step5, 'If Section 9 opted into a consolidation pass, include its cadence and pause rules in ' \
                            'the recommended starting job set with a TODO to schedule it (since no `config.yaml` ' \
-                           'key holds it); if the human declined it, leave no TODO.'
+                           'key holds it — don\'t add it to `scheduled_jobs`, as no skill ships for it); if the ' \
+                           'human declined it, leave no TODO.'
   end
 end

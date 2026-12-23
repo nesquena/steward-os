@@ -32,8 +32,9 @@ and produces the project's `config.yaml` from the
    autonomy posture (conservative default: scoreboard + digests at Level 2; nothing public-writing
    until a watchdog exists). If Section 0 left `scoreboard-refresh` disabled for want of a location,
    keep it disabled and carry the TODO. If Section 9 opted into a consolidation pass, include its
-   cadence and skip rules in the recommended starting job set with a TODO to schedule it (since no
-   `config.yaml` key holds it); if the human declined it, leave no TODO.
+   cadence and pause rules in the recommended starting job set with a TODO to schedule it (since no
+   `config.yaml` key holds it — don't add it to `scheduled_jobs`, as no skill ships for it); if the
+   human declined it, leave no TODO.
 6. **Point the human to** [adoption levels](../../docs/reference/adoption-levels.md) so they pick a
    starting level and know how to climb.
 
