@@ -22,7 +22,7 @@ and produces the project's `config.yaml` from the
      posture, secrets & safety (questions 19 and 20 always; 18 if any autonomous public write), and
      the alarms route (question 22).
    - Optional: chat/community, mentions, the rest of scheduled jobs, labels & contributor trust
-     (Section 8).
+     (Section 8), and a recurring consolidation pass (Section 9).
 3. **Confirm each answer** before writing it. Never guess — an unanswered question becomes a
    documented TODO in the output, not an assumption.
 4. **Write `config.yaml`** from the template with the collected answers. Validate it parses, then run
@@ -31,7 +31,10 @@ and produces the project's `config.yaml` from the
 5. **Emit a TODO list** of skipped sections and a **recommended starting job set** based on the
    autonomy posture (conservative default: scoreboard + digests at Level 2; nothing public-writing
    until a watchdog exists). If Section 0 left `scoreboard-refresh` disabled for want of a location,
-   keep it disabled and carry the TODO.
+   keep it disabled and carry the TODO. If Section 9 opted into a consolidation pass, include its
+   cadence and pause rules in the recommended starting job set with a TODO to schedule it (since no
+   `config.yaml` key holds it — don't add it to `scheduled_jobs`, as no skill ships for it); if the
+   human declined it, leave no TODO.
 6. **Point the human to** [adoption levels](../../docs/reference/adoption-levels.md) so they pick a
    starting level and know how to climb.
 

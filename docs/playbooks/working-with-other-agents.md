@@ -223,10 +223,16 @@ When several agents use one plugin, script, protocol or doc:
   it what to improve, and tells them "nothing" is a complete answer. Each item gets a decision back:
   now, backlog (with its trigger) or declined (with the reason). Skip the round when feedback is already
   flowing.
-- **A consolidation pass.** Intake only ever adds. On a cadence that follows the rate of change, the
-  owner reads the whole asset and proposes merges, cuts and clarifications to the human. A steward can
-  run the same pass over the project it stewards: copies of one rule, contradictions, surplus nothing
-  uses, stale material, each change shipped as its own PR through the gate.
+- **A consolidation pass.** Intake only ever adds. On a cadence that follows the rate of change (for
+  example, every two weeks), the owner reads the whole asset and proposes merges, cuts and
+  clarifications to the human. A steward can run the same Band-B pass over the whole project it
+  stewards — code, docs, configuration and agent instructions — using the
+  [change-together lens](../reference/coding-principles.md#what-changes-together-lives-together):
+  copies of one rule (keep one home and link to it), contradictions, surplus nothing uses, and stale
+  or misplaced material. It proposes one list with reasons rather than applying changes; each approved
+  change ships as its own PR through the gate. Skip the pass during a release freeze, on a young
+  project with little to consolidate, or where maintainers run their own refactoring cadence; when
+  nothing is worth changing, log one line and leave the repo alone.
 
 ## Failure modes
 

@@ -1770,3 +1770,61 @@ class NamedFixIsAHypothesisContractTest < Minitest::Test
                     'suggestion ' + LINK
   end
 end
+
+class ConsolidationPassContractTest < Minitest::Test
+  # Steward's optional recurring consolidation pass has one home in
+  # working-with-other-agents.md; architecture and setup link to it.
+  def read(*path)
+    File.read(File.join(ROOT, *path), encoding: 'UTF-8').gsub(/\s+/, ' ')
+  end
+
+  def test_consolidation_pass_home_covers_scope_band_and_skip_rules
+    home = read('docs', 'playbooks', 'working-with-other-agents.md')
+    assert_includes home, 'A steward can run the same Band-B pass over the whole project it stewards — ' \
+                          'code, docs, configuration and agent instructions — using the ' \
+                          '[change-together lens](../reference/coding-principles.md#what-changes-together-lives-together):'
+    assert_includes home, 'It proposes one list with reasons rather than applying changes; each approved ' \
+                          'change ships as its own PR through the gate.'
+    assert_includes home, 'Skip the pass during a release freeze, on a young project with little to ' \
+                          'consolidate, or where maintainers run their own refactoring cadence; when ' \
+                          'nothing is worth changing, log one line and leave the repo alone.'
+  end
+
+  def test_steward_role_links_to_consolidation_pass
+    arch = read('docs', 'architecture', 'index.md')
+    steward = arch[/### 4\. Steward.*?(?=> \*\*Why four)/m].to_s
+    assert_includes steward, 'Where a project opts in at setup, it also runs an infrequent, Band-B ' \
+                             '[consolidation pass](../playbooks/working-with-other-agents.md#owning-a-shared-asset) ' \
+                             'over the whole project, proposing merges, cuts and clarifications to the ' \
+                             'human rather than applying them.'
+  end
+
+  def test_setup_interview_and_skill_offer_optional_consolidation_pass
+    setup = read('setup', 'setup-interview.md')
+    assert_includes setup, '## Section 9 — Consolidation pass *(optional)*'
+    q25 = setup[/ 25\. \*\*.*?(?=---|\z)/m].to_s
+    assert_includes q25, 'Do you want a recurring consolidation and simplification pass?'
+    assert_includes q25, 'Name the cadence (for example, every two weeks) and when to pause it (such as during ' \
+                         'a release freeze); decline it if maintainers run their own refactoring cadence, or say ' \
+                         '"not yet" for a young project.'
+    assert_includes q25, 'No `config.yaml` key holds this pass — don\'t add it to `scheduled_jobs`, since no ' \
+                         'skill ships for it: if you opt in, record the cadence and pause rules in the ' \
+                         'recommended starting job set with a TODO to schedule it in your runner; if you say ' \
+                         '"not yet," list it as a TODO; if you decline it, leave no TODO.'
+    assert_includes q25, '[consolidation pass](../docs/playbooks/working-with-other-agents.md#owning-a-shared-asset)'
+    produces = setup[/## What the interview produces .*?\z/m].to_s
+    refute_includes produces, 'capturing every answer.'
+    refute_includes produces, "Section 0's shape answers"
+    assert_includes produces, 'capturing every answer that has a config key; where one has none, its question ' \
+                              'says what happens to it.'
+    assert_includes produces, '- A recommended **starting job set** based on your autonomy posture.'
+    skill = read('skills', 'project-system-setup', 'SKILL.md')
+    step2 = skill[/ 2\. \*\*.*?(?= 3\. \*\*)/m].to_s
+    assert_includes step2, 'labels & contributor trust (Section 8), and a recurring consolidation pass (Section 9).'
+    step5 = skill[/ 5\. \*\*.*?(?= 6\. \*\*)/m].to_s
+    assert_includes step5, 'If Section 9 opted into a consolidation pass, include its cadence and pause rules in ' \
+                           'the recommended starting job set with a TODO to schedule it (since no `config.yaml` ' \
+                           'key holds it — don\'t add it to `scheduled_jobs`, as no skill ships for it); if the ' \
+                           'human declined it, leave no TODO.'
+  end
+end
