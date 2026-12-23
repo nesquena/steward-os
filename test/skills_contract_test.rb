@@ -1192,6 +1192,38 @@ class FrontMatterTest < Minitest::Test
     assert_empty problems("name: a\ndescription: \"Does\u00A0a\u3000thing.\"")
   end
 
+  def test_name_mismatching_directory_is_an_error
+    assert_match(/does not match directory/, problems("name: other\ndescription: ok").first)
+    assert_match(/does not match directory/, problems("name: \"a \"\ndescription: ok").first)
+  end
+
+  def test_non_string_name_or_description_is_an_error
+    assert_match(/name must be a string/, problems("name: 123\ndescription: ok").first)
+    msgs = problems("name: true\ndescription: [x]")
+    assert(msgs.any? { |m| m.match?(/name must be a string/) }, msgs.inspect)
+    assert(msgs.any? { |m| m.match?(/description must be a string/) }, msgs.inspect)
+  end
+
+  def test_syntax_error_reports_exact_skill_md_line_number
+    msg = problems("name: a\ndescription: Band A, no LLM: arithmetic only.").first
+    assert_match(/SKILL\.md line 3/, msg)
+  end
+
+  def test_non_syntax_psych_errors_are_reported
+    assert_match(/not valid YAML/, problems("name: a\ndescription: *missing").first)
+    assert_match(/not valid YAML/, problems("name: a\ndescription: ok\nreleased: 2026-01-01").first)
+  end
+
+  def test_duplicate_keys_tags_merge_keys_ambiguous_scalars_and_multi_doc_are_errors
+    assert_match(/front matter name:.*lines 2 and 3/, problems("name: a\nname: b\ndescription: ok").first)
+    tag_msg = problems("name: !!str a\ndescription: ok").first
+    assert_match(/front matter name:.*explicit YAML tag.*line 2/, tag_msg)
+    refute_match(/this config/, tag_msg)
+    assert_match(/front matter <<:.*merge key/, problems("name: a\ndescription: ok\n<<: {name: b}").first)
+    assert_match(/front matter extra:.*line 4/, problems("name: a\ndescription: ok\nextra: oFF").first)
+    assert_match(/front matter: 2 YAML documents.*line 4/, problems("name: a\ndescription: ok\n--- \n\n# a\n").first)
+  end
+
   def test_front_matter_is_read_between_the_opening_fences
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'SKILL.md')

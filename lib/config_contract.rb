@@ -1101,7 +1101,7 @@ module ConfigContract
     def explicit_tag(node, path)
       ConfigContract.err(:explicit_tag, path.empty? ? '(document)' : path,
                          "explicit YAML tag #{node.tag} at line #{node.start_line + 1}; readers " \
-                         'resolve tags differently, and this config needs none')
+                         'resolve tags differently, and none are needed')
     end
   end
 
