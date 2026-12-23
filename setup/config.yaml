@@ -33,7 +33,6 @@ scope:
     - "autonomy claims not backed by an honest live/aspirational split"
   bypass_scope_gate:
     - "bug-fix-on-shipped-feature"
-    - "security-fix"
     - "reliability-fix"
 
 community:

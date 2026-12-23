@@ -42,9 +42,8 @@ scope:                          # the fit/scope screen — the most important se
     - ""
   philosophy_veto:              # qualities that disqualify a change even if well-built
     - ""
-  bypass_scope_gate:            # change classes that skip the scope screen entirely; they carry a bypass marker on the scoreboard
+  bypass_scope_gate:            # health fixes (bug/reliability on a shipped feature) skip the scope screen; security fixes go to the vulnerability divert, never here
     - "bug-fix-on-shipped-feature"
-    - "security-fix"
     - "reliability-fix"
 
 community:                      # optional — leave platform blank to disable chat monitoring

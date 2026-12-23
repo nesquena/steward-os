@@ -27,7 +27,6 @@ scope:
     - "scope creep"
   bypass_scope_gate:
     - "bug-fix-on-shipped-feature"
-    - "security-fix"
     - "reliability-fix"
 
 community:
