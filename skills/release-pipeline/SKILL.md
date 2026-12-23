@@ -169,7 +169,7 @@ who already pulled or deployed, so a merge isn't
    whether to yank the release or fix forward. Where a comparison was due, no receipt, or an old or
    incomplete one (another release commit, or digests other than the two compared), means it isn't
    finished: step 6 waits until a current one is kept. Once step 5 reaches an outcome, verified or
-   failed, append the release's entry to the [release record](#the-release-record).
+   failed, append an entry for the release to the [release record](#the-release-record).
 6. **Close + credit [6].** The release covers every PR it contains, not just the one this run
    merged: each merged PR whose merge commit (the commit the host records for the merge, whatever
    the merge style) this tag contains and no other release tag contains (test each with
@@ -230,20 +230,22 @@ trailer exists; it does **not** prove the *name* is right.
 ## The release record
 
 Step 5's outcome belongs to one release, not to the project's configuration, so it's kept per
-release. When step 5 reaches an outcome, append one entry for the release: its tag, its release
+release. When step 5 reaches an outcome, append an entry for the release: its tag, its release
 commit, the outcome (`verified` when every part of "shipped" that step 5 checks held, `failed` when
 step 5 stopped on a mismatch or a failed deploy), and the time. Keep it where step 4 keeps the
 candidate and digest, outside anything a contributor can write, like the sandbox rule's receipt (a
-project that publishes no artifact keeps it in the same kind of place). One entry per release,
-append-only: an entry is never edited, so a release that failed stays failed, and fixing forward is
-a new release with its own entry. While step 6 waits on a digest no source gives yet, or on an
-unfinished comparison, step 5 has no outcome, and nothing is appended.
+project that publishes no artifact keeps it in the same kind of place). The record is append-only —
+entries are never edited — so a re-run of step 5 on the same tag and commit (such as a deploy that
+timed out and succeeded on retry) appends a new entry, and readers use the newest entry for that tag
+and commit. While step 6 waits on a digest no source gives yet, or on an unfinished comparison, step
+5 has no outcome, and nothing is appended.
 
-[`issue-autoclose`](../issue-autoclose/SKILL.md) step 2 closes only on a release whose entry says
-`verified`, and the [watchdog](../action-watchdog/SKILL.md)'s "Autonomous closes" check reads the
-same entry. They read only the outcome, never `shipped_means`, which is free text. The record is
-evidence of step 5's outcome and nothing else: whether the tag is a pre-release or moves, what it
-contains, and any revert are read live from the repository.
+[`issue-autoclose`](../issue-autoclose/SKILL.md) step 2 closes only on a release whose newest entry
+for that tag and commit says `verified`, and the [watchdog](../action-watchdog/SKILL.md)'s
+"Autonomous closes" check reads the same newest entry. They read only the outcome, never
+`shipped_means`, which is free text. The record is evidence of step 5's outcome and nothing else:
+whether the tag is a pre-release or moves, what it contains, and any revert are read live from the
+repository.
 
 Whoever cuts a release without this skill (tagging and publishing by hand) appends the same entry
 once they have checked what `shipped_means` names, or `issue-autoclose` closes nothing that release
@@ -273,8 +275,9 @@ entry, so the same holds for it until someone appends one.
 - A read-only check pushed nothing to the project's repository, wrote nothing to the host, the
   registry or a deploy target, and kept only step 4's candidate and digest and step 5's
   release-record entry.
-- Each release that reached an outcome in step 5 has one entry in the release record (tag, release
-  commit, `verified` or `failed`, time), appended and never edited.
+- Each release that reached an outcome in step 5 has an appended, unedited entry in the release
+  record (tag, release commit, `verified` or `failed`, time), with any re-run on the same tag and
+  commit appending a newer entry rather than editing the old one.
 - The author is credited identically on every surface, and the handle is the real author of the work.
 - Every PR the release contains, and every issue each links as closing, is closed with version +
   thanks, except an issue a human holds, which stays open and is named to the maintainer; the
