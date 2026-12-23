@@ -439,9 +439,7 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes s6, 'Read a revert from what `git revert` writes (`This reverts commit <sha>` naming the PR\'s ' \
                         'merge commit or a commit of it) or GitHub\'s `Reverts owner/repo#N`; a revert of that ' \
                         'revert restores it.'
-    assert_includes s6, 'A commit in the range that matches [`issue-autoclose`](../issue-autoclose/SKILL.md) ' \
-                        'step 2\'s revert rule in any other wording is named to the maintainer instead of closing ' \
-                        'the PR\'s issues.'
+    refute_includes s6, 'in any other wording is named to the maintainer'
     assert_includes s6, 'A revert by hand that names nothing can\'t be seen: a maintainer who knows of one holds ' \
                         'the issue.'
     assert_includes s6, 'Under `style: continuous` every merge is its own release, so only this run\'s PR.'
@@ -526,15 +524,13 @@ class ReleaseRecordContractTest < Minitest::Test
     assert_includes record, 'The record is append-only — entries are never edited — so a re-run of step 5 on the ' \
                             'same tag and commit (such as a deploy that timed out and succeeded on retry) appends ' \
                             'a new entry, and readers use the newest entry for that tag and commit.'
-    assert_includes record, 'Here the time is when the entry is appended (never an earlier release date), and ' \
-                            '"newest" means last appended, so a hand-written entry with an earlier date cannot ' \
-                            'backdate itself and turn a correct close red.'
+    assert_includes record, 'Use the time you append it, not the release date; newest means last appended.'
     assert_includes record, 'While step 6 waits on a digest no source gives yet, or on an unfinished comparison, ' \
                             'step 5 has no outcome, and nothing is appended.'
     assert_includes record, '[`issue-autoclose`](../issue-autoclose/SKILL.md) step 2 closes only on a release ' \
                             'whose newest entry for that tag and commit says `verified`, and the ' \
-                            '[watchdog](../action-watchdog/SKILL.md)\'s "Autonomous closes" check reads the same ' \
-                            'newest entry.'
+                            '[watchdog](../action-watchdog/SKILL.md)\'s "Autonomous closes" check reads the ' \
+                            'newest entry at the row\'s time, and the newest now.'
     assert_includes record, 'They read only the outcome, never `shipped_means`, which is free text.'
     assert_includes record, 'The record is evidence of step 5\'s outcome and nothing else: whether the tag is a ' \
                             'pre-release or moves, what it contains, and any revert are read live from the ' \
@@ -559,6 +555,8 @@ class ReleaseRecordContractTest < Minitest::Test
                         'host marks pre-release, or whose name carries a pre-release suffix such as `-rc.1`, is not ' \
                         'a release tag, and neither is a tag that moves from release to release, such as `v1`, ' \
                         '`latest` or `stable`.'
+    assert_includes s2, 'Read the tag list and each tag\'s commit from the host on every run; a listing that ' \
+                        'fails or is incomplete closes nothing and alarms (step 7).'
     assert_includes s2, "That's a wait, not a hold: leave the issue open and unrouted"
     assert_includes s2, 'When a release tag does contain the merge (and `style` isn\'t `continuous`), pick the ' \
                         'earliest release tag that contains the merge and whose newest entry in the ' \
@@ -569,17 +567,19 @@ class ReleaseRecordContractTest < Minitest::Test
     assert_includes s2, 'Read only the entry\'s outcome, never `shipped_means`, which is free text.'
     assert_includes s2, 'If a release tag contains the merge but none has such an entry (no entry, an incomplete ' \
                         'one, or `failed` as its newest entry), don\'t close: route the candidate to a human.'
+    assert_includes s2, 'If the release record can\'t be read, close nothing and alarm as an error (step 7) — ' \
+                        'never treat an unreadable record as a missing entry.'
     assert_includes s2, 'Then read the commits between the merge commit and every release tag that contains it ' \
                         '(`git log <merge>..<tag>` for each). If any commit message both mentions undoing ' \
-                        '("revert", "back out", "roll back" or "undo" in any form or letter case, including split ' \
-                        'forms such as "Back #10 out" or "Roll #10 back") and names this PR — its number (`#N`, ' \
-                        '`PR N`, `owner/repo#N` or its URL, with `#10` not matching `#100` and `PR 10` not ' \
-                        'matching `PR 100`), its title in quotes, or any of its commits as pushed or as landed on ' \
-                        'trunk (full or abbreviated) — don\'t close: route the candidate to a human. It can only ' \
-                        'ever stop a close (never decide a later commit restored the fix, and a plain reference ' \
-                        'such as "follow-up to #10" does not stop one). A revert that names nothing, or names only ' \
-                        'a larger merge that contained this PR, can\'t be seen: a maintainer who knows of one ' \
-                        'holds the issue.'
+                        '("revert", "back out", "roll back" or "undo" as whole words or their inflections in any ' \
+                        'letter case, so "undocumented" doesn\'t match, including split forms such as "Back #10 ' \
+                        'out" or "Roll #10 back") and names this PR — its number (`#N`, `PR N`, `owner/repo#N` ' \
+                        'or its URL, with `#10` not matching `#100` and `PR 10` not matching `PR 100`), its title ' \
+                        'in quotes, or any of its commits as pushed or as landed on trunk (full or abbreviated) ' \
+                        '— don\'t close: route the candidate to a human. It can only ever stop a close (never ' \
+                        'decide a later commit restored the fix, and a plain reference such as "follow-up to ' \
+                        '#10" does not stop one). A revert that names nothing, or names only a larger merge that ' \
+                        'contained this PR, can\'t be seen: a maintainer who knows of one holds the issue.'
     # Waiting stays apart from routing: the continuous-model rule is unchanged.
     assert_includes s2, "Under `style: continuous` no release tag is coming, so there's nothing to wait for: " \
                         'route the candidate to a human'
@@ -589,6 +589,7 @@ class ReleaseRecordContractTest < Minitest::Test
     s2 = step('issue-autoclose', 2)
     [
       '"revert"', '"back out"', '"roll back"', '"undo"',
+      'as whole words or their inflections', '"undocumented"',
       '"Back #10 out"', '"Roll #10 back"',
       '`#N`', '`PR N`', '`owner/repo#N`', 'its URL',
       '`#10` not matching `#100`', '`PR 10` not matching `PR 100`',
@@ -597,9 +598,7 @@ class ReleaseRecordContractTest < Minitest::Test
     ].each { |phrase| assert_includes s2, phrase }
     assert_includes step('release-pipeline', 6), '`Reverts owner/repo#N`'
     assert_includes step('release-pipeline', 6), 'a revert of that revert restores it.'
-    assert_includes step('release-pipeline', 6),
-                    'A commit in the range that matches [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2\'s ' \
-                    'revert rule in any other wording is named to the maintainer instead of closing the PR\'s issues.'
+    refute_includes step('release-pipeline', 6), 'in any other wording is named to the maintainer'
   end
 
   def test_autoclose_step_one_and_six_track_reason_and_checked_tags
@@ -638,43 +637,37 @@ class ReleaseRecordContractTest < Minitest::Test
 
   def test_watchdog_re_derives_the_release_live
     watchdog = read('skills', 'action-watchdog', 'SKILL.md')
-    assert_includes watchdog, 'look everything up live from the host, the repository and the ' \
-                              '[release record](../release-pipeline/SKILL.md#the-release-record) — the ledger ' \
-                              'row\'s checked tags, commits and time only choose the colour, never what is checked.'
-    assert_includes watchdog, 'If the issue isn\'t closed, the cited PR isn\'t merged or no longer links it, or ' \
-                              'it was reopened with a complaint, that\'s 🔴.'
+    assert_includes watchdog, 'if the issue isn\'t closed, the cited PR isn\'t merged or no longer links it, ' \
+                              'or it was reopened with a complaint, that\'s 🔴.'
     assert_includes watchdog, 'Is the cited tag a release tag (not marked pre-release by the host, with no ' \
                               'pre-release suffix, and not one that moves from release to release)?'
-    assert_includes watchdog, 'Does the commit contain the merge? Does the release record show `verified` for ' \
-                              'that tag and commit? Does any commit between the merge and *any* live release tag ' \
-                              'containing it match [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2\'s ' \
-                              'revert rule?'
+    assert_includes watchdog, 'Does its commit contain the merge? Does the newest entry in the ' \
+                              '[release record](../release-pipeline/SKILL.md#the-release-record) for that tag ' \
+                              'and commit say `verified`? Does any commit between the merge and any release ' \
+                              'tag containing it match [`issue-autoclose`](../issue-autoclose/SKILL.md) step ' \
+                              '2\'s revert rule?'
     refute_includes watchdog, 'This reverts commit <sha>'
-    assert_includes watchdog, 'Here 🔴 means the problem was already there when the job closed the issue, and 🟡 ' \
-                              'means it came later or nobody can tell.'
-    assert_includes watchdog, 'an undo match in a release tag listed on the row is 🔴, while one in another live ' \
-                              'release tag containing the merge (or on an older row listing no tags) is 🟡'
-    assert_includes watchdog, 'on a row listing tags, no `verified` newest entry at close time (missing, ' \
-                              '`failed`, or no record at all) is 🔴, whereas no entry at close time on an older ' \
-                              'row listing no tags is 🟡'
-    assert_includes watchdog, 'a `failed` entry after a `verified` close is 🟡, unless a newer `verified` entry ' \
-                              'has since superseded it (then report nothing)'
-    assert_includes watchdog, 'a non-release cited tag or a commit on the row that doesn\'t contain the merge is ' \
-                              '🔴, while a cited tag that now points at a different commit than the row says is 🟡.'
-    assert_includes watchdog, 'If the release record can\'t be read, alarm as an error — never treat it as ' \
-                              '"no record".'
-    assert_includes watchdog, 'Report each 🟡 once per row, not on every run.'
+    assert_includes watchdog, 'Run those four release checks twice: first on what the ledger row recorded ' \
+                              '(the cited tag\'s name, each listed tag\'s commit, and — when the row records ' \
+                              'the cited tag\'s commit — the release-record entries for that tag and commit ' \
+                              'appended up to the row\'s time), where a failure is 🔴 because the close was ' \
+                              'wrong when it was made; second on what is live now, reading the tag list and ' \
+                              'each tag\'s commit from the host on every run, where a failure only live is 🟡 ' \
+                              'because it came later or nobody can tell.'
+    assert_includes watchdog, 'Anything the row doesn\'t record, or that can no longer be read, is checked ' \
+                              'live only.'
+    assert_includes watchdog, 'A tag listing that fails or is incomplete, or a release record that can\'t be ' \
+                              'read, is an error that alarms — never treat it as missing tags or "no record".'
+    assert_includes watchdog, 'Report each 🟡 once per row and problem, remembered in the watchdog\'s own ' \
+                              'private state.'
     assert_includes watchdog, 'The record is evidence for step 5\'s outcome only; re-derive tags, pre-release ' \
                               'status, containment and reverts live.'
     assert_includes watchdog.split('## Verification').last,
-                    'Record test closes that fail a release check at close time (a pre-release tag, a row ' \
-                    'listing tags with no `verified` newest release-record entry at close, or an ' \
-                    '`issue-autoclose` step 2 revert match in a listed tag) and confirm each is flagged 🔴; ' \
-                    'confirm later or undecidable release issues (a revert in a live release tag not listed on ' \
-                    'the row, a cited tag moved to another commit, a later `failed` entry not superseded by a ' \
-                    'newer `verified` one, or an older row listing no tags with no entry at close) are flagged ' \
-                    '🟡 once per row; confirm an unreadable release record alarms as an error rather than being ' \
-                    'treated as "no record".'
+                    'Record a test close that fails a release check on what the ledger row recorded (e.g. ' \
+                    'citing a pre-release tag name) and confirm it is flagged 🔴; introduce a failure that ' \
+                    'appears only on the live check (e.g. a later `failed` release-record entry) and confirm ' \
+                    'it is flagged 🟡 once per row and problem; confirm an unreadable release record or ' \
+                    'failed tag listing alarms as an error.'
   end
 
   def test_issue_lifecycle_gate_names_a_verified_release
@@ -687,21 +680,11 @@ class ReleaseRecordContractTest < Minitest::Test
 
   def test_watchdog_pattern_playbook_matches_autoclose_checks
     assert_includes read('docs', 'playbooks', 'watchdog-pattern.md'),
-                    '- **Autonomous issue closes:** look everything up live — the ledger row\'s checked tags, ' \
-                    'commits and time only choose the colour, never what is checked. If the issue isn\'t closed, ' \
-                    'the cited PR isn\'t merged or no longer links it, or it was reopened with a complaint, ' \
-                    'that\'s 🔴. For the release checks — cited tag is a release tag (not a pre-release or ' \
-                    'moving tag), commit contains the merge, `release-pipeline`\'s release record shows ' \
-                    '`verified` for that tag and commit, and no live release tag containing the merge reverts ' \
-                    'the PR — 🔴 means the problem was already there when the job closed the issue, and 🟡 means ' \
-                    'it came later or nobody can tell. Specifically: an undo match in a listed release tag is ' \
-                    '🔴, while one in another live release tag containing the merge (or on an older row listing ' \
-                    'no tags) is 🟡; on a row listing tags, no `verified` newest entry at close time (missing, ' \
-                    '`failed`, or no record) is 🔴, while no entry at close time on an older row listing no tags ' \
-                    'is 🟡; a later `failed` entry after a `verified` close is 🟡 unless a newer `verified` ' \
-                    'entry supersedes it (then silent); a cited tag moved to another commit than the row says ' \
-                    'is 🟡 (while a non-release tag or a row commit missing the merge is 🔴). An unreadable ' \
-                    'release record alarms as an error, never "no record", and each 🟡 is reported once per row.'
+                    '- **Autonomous issue closes:** is the issue still closed, is the cited PR merged and ' \
+                    'still linking it, and did the release checks pass? Run the release checks first on what ' \
+                    'the ledger row recorded and then on what is live now: failing the first is 🔴 (wrong ' \
+                    'when closed), failing only the second is 🟡 (came later, or nobody can tell); see ' \
+                    '`action-watchdog` for the full check and error rules.'
   end
 
   def test_adoption_levels_notes_manual_record_entry_at_level_3

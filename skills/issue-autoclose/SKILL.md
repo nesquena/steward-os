@@ -66,12 +66,14 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
    contains the merge commit (`git merge-base --is-ancestor`), read as `release-pipeline` step 6
    reads one: a tag the host marks pre-release, or whose name carries a pre-release suffix such as
    `-rc.1`, is not a release tag, and neither is a tag that moves from release to release, such as
-   `v1`, `latest` or `stable`. A merge that no release tag contains is **not** shipped. That's a
-   wait, not a hold: leave the issue open and unrouted, and it stays a candidate until a release
-   contains the merge. Under `style: continuous` no release tag is coming, so there's nothing to
-   wait for: route the candidate to a human, who checks the deploy (`shipped_means`). Read `style`
-   as the config lint does: drop Unicode format characters (such as a zero-width space or a
-   byte-order mark), trim surrounding whitespace, lower-case it and turn each `_` into `-`.
+   `v1`, `latest` or `stable`. Read the tag list and each tag's commit from the host on every run; a
+   listing that fails or is incomplete closes nothing and alarms (step 7). A merge that no release
+   tag contains is **not** shipped. That's a wait, not a hold: leave the issue open and unrouted,
+   and it stays a candidate until a release contains the merge. Under `style: continuous` no release
+   tag is coming, so there's nothing to wait for: route the candidate to a human, who checks the
+   deploy (`shipped_means`). Read `style` as the config lint does: drop Unicode format characters
+   (such as a zero-width space or a byte-order mark), trim surrounding whitespace, lower-case it and
+   turn each `_` into `-`.
 
    When a release tag does contain the merge (and `style` isn't `continuous`), pick the earliest
    release tag that contains the merge and whose newest entry in the [release
@@ -80,16 +82,18 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
    and a retry that succeeded supersedes an earlier `failed` entry for the same tag and commit.
    Read only the entry's outcome, never `shipped_means`, which is free text. If a release tag
    contains the merge but none has such an entry (no entry, an incomplete one, or `failed` as its
-   newest entry), don't close: route the candidate to a human. Then read the commits between the
-   merge commit and every release tag that contains it (`git log <merge>..<tag>` for each). If any
-   commit message both mentions undoing ("revert", "back out", "roll back" or "undo" in any form or
-   letter case, including split forms such as "Back #10 out" or "Roll #10 back") and names this PR
-   — its number (`#N`, `PR N`, `owner/repo#N` or its URL, with `#10` not matching `#100` and `PR 10`
-   not matching `PR 100`), its title in quotes, or any of its commits as pushed or as landed on
-   trunk (full or abbreviated) — don't close: route the candidate to a human. It can only ever stop
-   a close (never decide a later commit restored the fix, and a plain reference such as "follow-up
-   to #10" does not stop one). A revert that names nothing, or names only a larger merge that
-   contained this PR, can't be seen: a maintainer who knows of one holds the issue.
+   newest entry), don't close: route the candidate to a human. If the release record can't be read,
+   close nothing and alarm as an error (step 7) — never treat an unreadable record as a missing
+   entry. Then read the commits between the merge commit and every release tag that contains it
+   (`git log <merge>..<tag>` for each). If any commit message both mentions undoing ("revert",
+   "back out", "roll back" or "undo" as whole words or their inflections in any letter case, so
+   "undocumented" doesn't match, including split forms such as "Back #10 out" or "Roll #10 back")
+   and names this PR — its number (`#N`, `PR N`, `owner/repo#N` or its URL, with `#10` not matching
+   `#100` and `PR 10` not matching `PR 100`), its title in quotes, or any of its commits as pushed
+   or as landed on trunk (full or abbreviated) — don't close: route the candidate to a human. It can
+   only ever stop a close (never decide a later commit restored the fix, and a plain reference such
+   as "follow-up to #10" does not stop one). A revert that names nothing, or names only a larger
+   merge that contained this PR, can't be seen: a maintainer who knows of one holds the issue.
 3. **Verify single-surface — structured signals only.** Auto-close only an issue that resolves as a
    single unit: **exactly one** linked closing PR, **zero open task-list checkboxes** in the body,
    and **no** `multi-surface`/`epic` label. If it enumerates several distinct symptoms (>1 linked PR,

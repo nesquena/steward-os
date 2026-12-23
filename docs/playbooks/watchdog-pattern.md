@@ -66,20 +66,10 @@ correct. That independent check is the watchdog.
 > [the three verification axes](resilience-and-self-healing.md#verify-every-class-of-stored-state-the-three-axes).
 
 ## What to check (examples)
-- **Autonomous issue closes:** look everything up live — the ledger row's checked tags, commits and
-  time only choose the colour, never what is checked. If the issue isn't closed, the cited PR isn't
-  merged or no longer links it, or it was reopened with a complaint, that's 🔴. For the release
-  checks — cited tag is a release tag (not a pre-release or moving tag), commit contains the merge,
-  `release-pipeline`'s release record shows `verified` for that tag and commit, and no live release
-  tag containing the merge reverts the PR — 🔴 means the problem was already there when the job
-  closed the issue, and 🟡 means it came later or nobody can tell. Specifically: an undo match in a
-  listed release tag is 🔴, while one in another live release tag containing the merge (or on an
-  older row listing no tags) is 🟡; on a row listing tags, no `verified` newest entry at close time
-  (missing, `failed`, or no record) is 🔴, while no entry at close time on an older row listing no
-  tags is 🟡; a later `failed` entry after a `verified` close is 🟡 unless a newer `verified` entry
-  supersedes it (then silent); a cited tag moved to another commit than the row says is 🟡 (while a
-  non-release tag or a row commit missing the merge is 🔴). An unreadable release record alarms as
-  an error, never "no record", and each 🟡 is reported once per row.
+- **Autonomous issue closes:** is the issue still closed, is the cited PR merged and still linking
+  it, and did the release checks pass? Run the release checks first on what the ledger row recorded
+  and then on what is live now: failing the first is 🔴 (wrong when closed), failing only the second
+  is 🟡 (came later, or nobody can tell); see `action-watchdog` for the full check and error rules.
 - **Autonomous labels:** does every applied label still match the source signal? Did the action
   override a human's label (it shouldn't have)?
 - **Fleet liveness (heartbeat):** did every enabled scheduled job run on time, deliver, and not

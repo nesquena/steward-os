@@ -190,12 +190,10 @@ who already pulled or deployed, so a merge isn't
    A PR whose change a revert in the range undid, and nothing restored, isn't covered: its issues
    stay open, named to the maintainer. Read a revert from what `git revert` writes (`This reverts
    commit <sha>` naming the PR's merge commit or a commit of it) or GitHub's `Reverts owner/repo#N`;
-   a revert of that revert restores it. A commit in the range that matches
-   [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2's revert rule in any other wording is
-   named to the maintainer instead of closing the PR's issues. A revert by hand that names nothing
-   can't be seen: a maintainer who knows of one holds the issue. Under `style: continuous` every
-   merge is its own release, so only this
-   run's PR. For each PR, close it if it's still open, and close every issue it links as closing
+   a revert of that revert restores it. A revert by hand that names nothing can't be seen: a
+   maintainer who knows of one holds the issue. Under `style: continuous` every merge is its own
+   release, so only this run's PR. For each PR, close it if it's still open, and close every issue
+   it links as closing
    (the host's closing links: on GitHub, `Closes #N` in its description or a sidebar link, not a
    keyword only in a commit message; on GitLab, a closing pattern in one of the merge request's
    commit messages counts too; where a separate tracker holds the link, read it there), with a
@@ -240,17 +238,16 @@ keeps the candidate and digest, outside anything a contributor can write, like t
 receipt (a project that publishes no artifact keeps it in the same kind of place). The record is
 append-only — entries are never edited — so a re-run of step 5 on the same tag and commit (such as a
 deploy that timed out and succeeded on retry) appends a new entry, and readers use the newest entry
-for that tag and commit. Here the time is when the entry is appended (never an earlier release
-date), and "newest" means last appended, so a hand-written entry with an earlier date cannot
-backdate itself and turn a correct close red. While step 6 waits on a digest no source gives yet, or
-on an unfinished comparison, step 5 has no outcome, and nothing is appended.
+for that tag and commit. Use the time you append it, not the release date; newest means last
+appended. While step 6 waits on a digest no source gives yet, or on an unfinished comparison, step 5
+has no outcome, and nothing is appended.
 
 [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2 closes only on a release whose newest entry
 for that tag and commit says `verified`, and the [watchdog](../action-watchdog/SKILL.md)'s
-"Autonomous closes" check reads the same newest entry. They read only the outcome, never
-`shipped_means`, which is free text. The record is evidence of step 5's outcome and nothing else:
-whether the tag is a pre-release or moves, what it contains, and any revert are read live from the
-repository.
+"Autonomous closes" check reads the newest entry at the row's time, and the newest now. They read
+only the outcome, never `shipped_means`, which is free text. The record is evidence of step 5's
+outcome and nothing else: whether the tag is a pre-release or moves, what it contains, and any
+revert are read live from the repository.
 
 Whoever cuts a release without this skill (tagging and publishing by hand) appends the same entry
 once they have checked what `shipped_means` names, or `issue-autoclose` closes nothing that release
