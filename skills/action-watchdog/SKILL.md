@@ -18,13 +18,16 @@ description: Independently fact-check the autonomous actions the system took (is
    - **Autonomous closes** ([`issue-autoclose`](../issue-autoclose/SKILL.md)): is the issue still
      closed? Is the cited PR actually merged and does it still link the issue? Does the cited release
      tag actually contain the merge commit? Is the cited tag a release tag (not marked pre-release by
-     the host, with no pre-release suffix, and not one that moves from release to release)? Does the
+     the host, with no pre-release suffix, and not one that moves from release to release)? Did the
      newest entry in the [release record](../release-pipeline/SKILL.md#the-release-record) for that
-     tag and its commit say `verified`? Does any commit between the merge and any release tag
-     containing it that existed when the ledger row was written say it reverts the PR
-     (`This reverts commit <sha>` naming its merge commit or a commit of it)? Was it reopened with a
-     complaint? → any mismatch = 🔴. Re-derive the tag, its pre-release status, containment and
-     reverts live from the repository; the record is evidence for step 5's outcome only.
+     tag and its commit as of the ledger row's time say `verified`? Does any commit between the merge
+     and the release tags recorded on the ledger row (with their commits, or the cited tag on an
+     older row) match [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2's revert rule? Was it
+     reopened with a complaint? → any mismatch = 🔴. Two cases are 🟡 instead: a newer `failed`
+     entry for that tag and commit after the close, and a ledger row older than the record's first
+     entry (or with no record at all), where the record check is skipped and reported once as 🟡.
+     Re-derive the tag, its pre-release status, containment and reverts live from the repository;
+     the record is evidence for step 5's outcome only.
    - **Autonomous labels** ([`label-sync`](../label-sync/SKILL.md)): for each ledger'd label, does it
      still match its source signal, is it within the declared `labels:` allowlist, and was it
      *add-only* — i.e. did the job avoid removing, reassigning, or overriding a human-applied label?
@@ -77,8 +80,9 @@ description: Independently fact-check the autonomous actions the system took (is
 ## Verification
 - Deliberately record a *wrong* action (in a test ledger) and confirm the watchdog flags it 🔴.
 - Record a test close that cites a pre-release tag, a release whose newest release-record entry
-  isn't `verified`, or a PR reverted in any release tag containing the merge that existed when the
-  ledger row was written, and confirm each is flagged 🔴.
+  as of the close wasn't `verified`, or a PR matching `issue-autoclose` step 2's revert rule in a
+  recorded release tag, and confirm each is flagged 🔴; confirm a later `failed` entry or a
+  pre-record close is flagged 🟡 (once for pre-record closes).
 - On a repository declared `host_closes_on_merge: false`, merge a PR that closes a test issue with
   the host's closing on, and confirm the watchdog flags it 🟡.
 - On a clean state, the watchdog is silent.

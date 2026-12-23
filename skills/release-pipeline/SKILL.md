@@ -188,9 +188,9 @@ who already pulled or deployed, so a merge isn't
    commit that PR merged, carries that PR's change, so a maintenance release built by cherry-pick
    covers it too; a cherry-pick of some of a PR's commits doesn't, and is named to the maintainer.
    A PR whose change a revert in the range undid, and nothing restored, isn't covered: its issues
-   stay open, named to the maintainer. Read a revert from what `git revert` writes:
-   `This reverts commit <sha>` naming the PR's merge commit or a commit of it; a revert of that
-   revert restores it. A revert by hand that names nothing can't be seen: a maintainer who knows of
+   stay open, named to the maintainer. Read a revert from what `git revert` writes (`This reverts
+   commit <sha>` naming the PR's merge commit or a commit of it) or GitHub's `Reverts owner/repo#N`;
+   a revert of that revert restores it. A revert by hand that names nothing can't be seen: a maintainer who knows of
    one holds the issue. Under `style: continuous` every merge is its own release, so only this
    run's PR. For each PR, close it if it's still open, and close every issue it links as closing
    (the host's closing links: on GitHub, `Closes #N` in its description or a sidebar link, not a

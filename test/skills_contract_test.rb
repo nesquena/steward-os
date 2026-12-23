@@ -263,7 +263,8 @@ class HostClosingContractTest < Minitest::Test
     assert_includes autoclose, "drop a row this job wrote whose issue isn't among this run's candidates " \
                                '(it closed, lost its merged closing link, or sits in a repository this step skips)'
     assert_includes autoclose, 'a listing that fails drops nothing and alarms (step 7)'
-    assert_includes autoclose, 'Its index row names this job and keeps the step that routed it (2, 3, 4 or 5) ' \
+    assert_includes autoclose, 'Its index row names this job and keeps the step and reason that routed it ' \
+                               '(2, 3, 4 or 5 — for step 2, e.g. missing/failed record entry vs. revert) ' \
                                "and the time of the reporter's latest comment or reaction"
     # Host scope: only github.com closes autonomously; the who-closes string above doesn't carry that.
     assert_includes issue_lifecycle, 'The safe autonomous gate (Band A *with watchdog*, github.com repositories only)'
@@ -435,9 +436,10 @@ class BatchedReleaseContractTest < Minitest::Test
                         'of a PR\'s commits doesn\'t, and is named to the maintainer.'
     assert_includes s6, 'A PR whose change a revert in the range undid, and nothing restored, isn\'t covered: its ' \
                         'issues stay open, named to the maintainer.'
-    assert_includes s6, 'Read a revert from what `git revert` writes: `This reverts commit <sha>` naming the PR\'s ' \
-                        'merge commit or a commit of it; a revert of that revert restores it. A revert by hand that ' \
-                        'names nothing can\'t be seen: a maintainer who knows of one holds the issue.'
+    assert_includes s6, 'Read a revert from what `git revert` writes (`This reverts commit <sha>` naming the PR\'s ' \
+                        'merge commit or a commit of it) or GitHub\'s `Reverts owner/repo#N`; a revert of that ' \
+                        'revert restores it. A revert by hand that names nothing can\'t be seen: a maintainer who ' \
+                        'knows of one holds the issue.'
     assert_includes s6, 'Under `style: continuous` every merge is its own release, so only this run\'s PR.'
     assert_includes s6, 'Leave open an issue a human holds, the same holds [`issue-autoclose`](../issue-autoclose/' \
                         'SKILL.md) honours: reopened since the merge, a reporter comment or reaction after it, an ' \
@@ -561,13 +563,41 @@ class ReleaseRecordContractTest < Minitest::Test
     assert_includes s2, 'If a release tag contains the merge but none has such an entry (no entry, an incomplete ' \
                         'one, or `failed` as its newest entry), don\'t close: route the candidate to a human.'
     assert_includes s2, 'Then read the commits between the merge commit and every release tag that contains it ' \
-                        '(`git log <merge>..<tag>` for each): if any says `This reverts commit <sha>` naming the ' \
-                        'PR\'s merge commit or a commit of it, don\'t close: route the candidate to a human. Don\'t ' \
-                        'try to work out whether a later commit restored the fix: commit text can be written by ' \
-                        'contributors, so here it may only ever stop a close.'
+                        '(`git log <merge>..<tag>` for each). If any commit message both mentions undoing ' \
+                        '("revert", "back out", "roll back" or "undo" in any form or letter case) and names this ' \
+                        'PR — its number (`#N`, `owner/repo#N` or its URL, with `#10` not matching `#100`), its ' \
+                        'title in quotes, or any of its commits as pushed or as landed on trunk (full or ' \
+                        'abbreviated) — don\'t close: route the candidate to a human. It can only ever stop a ' \
+                        'close (never decide a later commit restored the fix, and a plain reference such as ' \
+                        '"follow-up to #10" does not stop one). A revert that names nothing can\'t be seen: a ' \
+                        'maintainer who knows of one holds the issue.'
     # Waiting stays apart from routing: the continuous-model rule is unchanged.
     assert_includes s2, "Under `style: continuous` no release tag is coming, so there's nothing to wait for: " \
                         'route the candidate to a human'
+  end
+
+  def test_autoclose_revert_rule_covers_every_form_and_plain_reference
+    s2 = step('issue-autoclose', 2)
+    [
+      '"revert"', '"back out"', '"roll back"', '"undo"',
+      '`#N`', '`owner/repo#N`', 'its URL', '`#10` not matching `#100`',
+      'its title in quotes', 'as pushed or as landed on trunk', 'full or abbreviated',
+      '"follow-up to #10"'
+    ].each { |phrase| assert_includes s2, phrase }
+    assert_includes step('release-pipeline', 6), '`Reverts owner/repo#N`'
+    assert_includes step('release-pipeline', 6), 'a revert of that revert restores it.'
+  end
+
+  def test_autoclose_step_one_and_six_track_reason_and_checked_tags
+    s1 = step('issue-autoclose', 1)
+    assert_includes s1, 'keeps the step and reason that routed it (2, 3, 4 or 5 — for step 2, e.g. ' \
+                        'missing/failed record entry vs. revert) and the time of the reporter\'s latest comment ' \
+                        'or reaction; surface it again only if the step or reason changes or the reporter has ' \
+                        'commented or reacted since.'
+    s6 = step('issue-autoclose', 6)
+    assert_includes s6, 'Append the close — issue, closing PR, release tag, the release tags checked with their ' \
+                        'commits, timestamp — to the append-only [action ledger](../action-watchdog/SKILL.md) ' \
+                        'the watchdog re-verifies.'
   end
 
   def test_autoclose_verification_and_pitfalls_name_the_record
@@ -578,9 +608,12 @@ class ReleaseRecordContractTest < Minitest::Test
                                   'entry routes the issue to a human and closes nothing.'
     assert_includes verification, 'A pre-release or moving tag is not a release: an issue whose merge only such a ' \
                                   'tag contains waits, unrouted.'
-    assert_includes verification, 'A commit between the merge and any release tag containing it that says it ' \
-                                  'reverts the PR routes the issue to a human; the job never decides a revert was ' \
-                                  'restored.'
+    assert_includes verification, 'A commit between the merge and any release tag containing it that both mentions ' \
+                                  'undoing and names the PR (step 2) routes the issue to a human; the job never ' \
+                                  'decides a revert was restored, and a plain reference such as "follow-up to #10" ' \
+                                  'does not stop a close.'
+    assert_includes autoclose, 'a release whose step 5 failed or recorded nothing isn\'t provably shipped'
+    refute_includes autoclose, 'recorded nothing didn\'t ship'
     assert_includes autoclose, 'a revert between the merge and any release tag containing it undid the fix (step 2).'
     assert_includes autoclose, '**Reading `shipped_means`.** It\'s free text, so the job never interprets it: ' \
                                'step 5\'s outcome comes only from the release record\'s entry.'
@@ -588,18 +621,22 @@ class ReleaseRecordContractTest < Minitest::Test
 
   def test_watchdog_re_derives_the_release_live
     watchdog = read('skills', 'action-watchdog', 'SKILL.md')
-    assert_includes watchdog, 'Is the cited tag a release tag (not marked pre-release by the host, with no ' \
-                              'pre-release suffix, and not one that moves from release to release)? Does the ' \
-                              'newest entry in the [release record](../release-pipeline/SKILL.md#the-release-record) ' \
-                              'for that tag and its commit say `verified`? Does any commit between the merge and any ' \
-                              'release tag containing it that existed when the ledger row was written say it reverts ' \
-                              'the PR (`This reverts commit <sha>` naming its merge commit or a commit of it)?'
+    assert_includes watchdog, 'Did the newest entry in the [release record](../release-pipeline/SKILL.md#the-release-record) ' \
+                              'for that tag and its commit as of the ledger row\'s time say `verified`?'
+    assert_includes watchdog, 'Does any commit between the merge and the release tags recorded on the ledger row ' \
+                              '(with their commits, or the cited tag on an older row) match ' \
+                              '[`issue-autoclose`](../issue-autoclose/SKILL.md) step 2\'s revert rule?'
+    refute_includes watchdog, 'This reverts commit <sha>'
+    assert_includes watchdog, 'Two cases are 🟡 instead: a newer `failed` entry for that tag and commit after the ' \
+                              'close, and a ledger row older than the record\'s first entry (or with no record at ' \
+                              'all), where the record check is skipped and reported once as 🟡.'
     assert_includes watchdog, 'Re-derive the tag, its pre-release status, containment and reverts live from the ' \
                               'repository; the record is evidence for step 5\'s outcome only.'
     assert_includes watchdog.split('## Verification').last,
                     'Record a test close that cites a pre-release tag, a release whose newest release-record entry ' \
-                    'isn\'t `verified`, or a PR reverted in any release tag containing the merge that existed when ' \
-                    'the ledger row was written, and confirm each is flagged 🔴.'
+                    'as of the close wasn\'t `verified`, or a PR matching `issue-autoclose` step 2\'s revert rule ' \
+                    'in a recorded release tag, and confirm each is flagged 🔴; confirm a later `failed` entry or ' \
+                    'a pre-record close is flagged 🟡 (once for pre-record closes).'
   end
 
   def test_issue_lifecycle_gate_names_a_verified_release
@@ -614,9 +651,17 @@ class ReleaseRecordContractTest < Minitest::Test
     assert_includes read('docs', 'playbooks', 'watchdog-pattern.md'),
                     '- **Autonomous issue closes:** is the issue still closed? Is the cited PR really merged and ' \
                     'does it really link the issue? Is the cited tag a release tag (not a pre-release or moving ' \
-                    'tag) that contains the merge commit, does the newest entry for it in `release-pipeline`\'s ' \
-                    'release record say step 5 verified it, and did no release tag containing the merge that ' \
-                    'existed at close time revert the PR? Was it reopened with a complaint?'
+                    'tag) that contains the merge commit, did the newest entry for it in `release-pipeline`\'s ' \
+                    'release record as of close time say step 5 verified it, and did no release tag recorded at ' \
+                    'close time revert the PR? Was it reopened with a complaint? (A later `failed` entry or a ' \
+                    'close older than the release record is a yellow drift notice, not red.)'
+  end
+
+  def test_adoption_levels_notes_manual_record_entry_at_level_3
+    assert_includes read('docs', 'reference', 'adoption-levels.md'),
+                    'Because `release-pipeline` arrives at Level 4, someone at Level 3 writes each release\'s ' \
+                    'entry in the release record by hand after verifying it shipped, or `issue-autoclose` closes ' \
+                    'nothing.'
   end
 end
 
