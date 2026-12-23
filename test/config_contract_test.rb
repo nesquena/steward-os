@@ -1470,8 +1470,68 @@ class SemanticTest < Minitest::Test
       cfg = base
       cfg['repositories'][0]['maintainers'] = ['alice', blank]
       assert_equal :error, rule(cfg, :type_string_array)&.severity, "maintainers=#{blank.inspect}"
+
+      tpl = ConfigContract::Extract.load(File.expand_path('../setup/config.template.yaml', __dir__))
+      cfg = Marshal.load(Marshal.dump(tpl))
+      cfg.delete('issue_capture')
+      cfg['not_applicable'] = ['issue_capture']
+      cfg['community']['chat']['monitor'] = false
+      cfg['scheduled_jobs']['jobs'].each { |j| j['enabled'] = false if %w[issue-capture chat-monitor].include?(j['name']) }
+      cfg['security']['security_contact'] = blank
+      cfg['scheduled_jobs']['outputs']['alarms_to'] = blank
+      v = ConfigContract.check(config: cfg, template: tpl).find { |x| x.rule == :not_applicable_divert }
+      assert_equal :error, v&.severity, "not_applicable_divert=#{blank.inspect}"
+
+      cfg = base
+      cfg['community']['chat']['monitor'] = true
+      cfg['community']['chat']['platform'] = blank
+      assert_equal :error, rule(cfg, :chat_needs_platform)&.severity, "chat_needs_platform=#{blank.inspect}"
+
+      cfg = base
+      cfg['scheduled_jobs']['outputs']['index_path'] = blank
+      assert_equal :error, rule(cfg, :pull_index_required)&.severity, "pull_index_required=#{blank.inspect}"
     end
     refute ConfigContract.blank?("a\u200Cb")
+  end
+
+  def test_invisible_only_divert_and_capture_destinations_still_appear_in_unverifiable_warning
+    ["\u200B", "\uFEFF", ' '].each do |val|
+      cfg = base
+      outputs = cfg['scheduled_jobs']['outputs']
+      outputs['alarms_to'] = val
+      outputs['digest_to'] = val
+      cfg['security']['security_contact'] = val
+
+      divert = ConfigContract.unverifiable_divert_destinations(cfg, outputs)
+      assert_equal 2, divert.size, "divert val=#{val.inspect} got #{divert.inspect}"
+      assert divert.any? { |entry| entry.start_with?('alarms_to ') }, "alarms_to missing for #{val.inspect}"
+      assert divert.any? { |entry| entry.start_with?('security_contact ') }, "security_contact missing for #{val.inspect}"
+
+      cap = ConfigContract.unverifiable_capture_destinations(cfg, outputs)
+      assert cap.any? { |entry| entry.start_with?('digest_to ') }, "digest_to missing for #{val.inspect}"
+      assert cap.any? { |entry| entry.start_with?('alarms_to ') }, "alarms_to missing in capture for #{val.inspect}"
+      assert cap.any? { |entry| entry.start_with?('security_contact ') }, "security_contact missing in capture for #{val.inspect}"
+    end
+
+    ['', nil].each do |empty|
+      cfg = base
+      outputs = cfg['scheduled_jobs']['outputs']
+      outputs['alarms_to'] = empty
+      outputs['digest_to'] = empty
+      cfg['security']['security_contact'] = empty
+
+      assert_empty ConfigContract.unverifiable_divert_destinations(cfg, outputs), "empty=#{empty.inspect}"
+      cap = ConfigContract.unverifiable_capture_destinations(cfg, outputs)
+      refute cap.any? { |entry| entry.start_with?('digest_to ', 'alarms_to ', 'security_contact ') },
+             "empty=#{empty.inspect} got #{cap.inspect}"
+    end
+
+    cfg = base
+    outputs = cfg['scheduled_jobs']['outputs']
+    outputs['alarms_to'] = 'ops@example.com'
+    cfg['security']['security_contact'] = 'github-advisory'
+    divert = ConfigContract.unverifiable_divert_destinations(cfg, outputs)
+    refute divert.any? { |entry| entry.start_with?('security_contact ') }, "sentinel got #{divert.inspect}"
   end
 
   def test_alarms_to_invisible_char_duplicate_of_security_contact_is_not_independent
@@ -1510,6 +1570,19 @@ class SemanticTest < Minitest::Test
       w = rule(cfg, :destinations_unverifiable)
       assert w, "expected unverifiable warning for #{outside.inspect}"
       assert_includes w.message, 'index_path', "expected index_path in warning for #{outside.inspect}"
+    end
+  end
+
+  def test_padded_outside_capture_state_paths_still_warn_in_private_repo
+    %w[queue_path ledger_path checkpoint_path].each do |key|
+      [' ../public-site/state.md', "\u200B/var/tmp/public.md", 'state/.. /../state.md'].each do |outside|
+        cfg = base
+        cfg['repositories'][0]['visibility'] = 'private'
+        cfg['issue_capture'][key] = outside
+        w = rule(cfg, :destinations_unverifiable)
+        assert w, "expected unverifiable warning for #{key}=#{outside.inspect}"
+        assert_includes w.message, "issue_capture.#{key}", "expected issue_capture.#{key} in warning for #{outside.inspect}"
+      end
     end
   end
 

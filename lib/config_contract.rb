@@ -482,9 +482,11 @@ module ConfigContract
   end
 
   # Non-empty string check for rules where a non-empty value turns a check ON
-  # (e.g. capture_marker / capture_reaction requiring action-watchdog): a
-  # whitespace- or invisible-only string is still non-empty to a consumer that
-  # tests `!empty?`, so it must fail closed and keep the requirement active.
+  # (e.g. capture_marker / capture_reaction requiring action-watchdog, and
+  # alarms_to / security_contact / digest_to appearing in the
+  # destinations_unverifiable warning): a whitespace- or invisible-only string
+  # is still non-empty to a consumer that tests `!empty?`, so it must fail
+  # closed and keep the requirement or warning active.
   def self.present_string?(value)
     value.is_a?(String) && !value.empty?
   end
@@ -1004,10 +1006,10 @@ module ConfigContract
   # the known-private "github-advisory" sentinel.
   def self.unverifiable_divert_destinations(config, outputs)
     unverifiable = []
-    unverifiable << "alarms_to '#{outputs['alarms_to']}' (#{UNDECIDABLE})" unless blank?(outputs['alarms_to'])
+    unverifiable << "alarms_to '#{outputs['alarms_to']}' (#{UNDECIDABLE})" if present_string?(outputs['alarms_to'])
 
     security_contact = config.dig('security', 'security_contact')
-    if !blank?(security_contact) && security_contact != 'github-advisory'
+    if present_string?(security_contact) && security_contact != 'github-advisory'
       unverifiable << "security_contact '#{security_contact}' (#{UNDECIDABLE})"
     end
     unverifiable
@@ -1015,7 +1017,7 @@ module ConfigContract
 
   def self.unverifiable_capture_destinations(config, outputs)
     unverifiable = []
-    unverifiable << "digest_to '#{outputs['digest_to']}' (#{UNDECIDABLE})" unless blank?(outputs['digest_to'])
+    unverifiable << "digest_to '#{outputs['digest_to']}' (#{UNDECIDABLE})" if present_string?(outputs['digest_to'])
     unverifiable.concat(unverifiable_divert_destinations(config, outputs))
 
     CAPTURE_STATE_PATHS.each do |k|
