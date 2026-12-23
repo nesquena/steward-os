@@ -52,10 +52,9 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
    and a reopen is a hold. An issue that steps 2-5 leave open is checked again next run, so routing
    it to a human is [reconciled](../../docs/playbooks/output-loop.md#3-keep-the-state-honest), not
    repeated: an issue already routed isn't surfaced again until one of its signals changes. Its
-   index row names this job and keeps the step and reason that routed it (2, 3, 4 or 5 — for step 2,
-   e.g. missing/failed record entry vs. revert) and the time of the reporter's latest comment or
-   reaction; surface it again only if the step or reason changes or the reporter has commented or
-   reacted since. Then reconcile the index: drop a row this job wrote
+   index row names this job and keeps the step that routed it (2, 3, 4 or 5) and the time of the
+   reporter's latest comment or reaction; surface it again only if a different step now routes it or
+   the reporter has commented or reacted since. Then reconcile the index: drop a row this job wrote
    whose issue isn't among this run's candidates (it closed, lost its merged closing link, or sits
    in a repository this step skips). Reconcile only after every repository was listed in full: a
    listing that fails drops nothing and alarms (step 7). No candidate → stop, silently.
@@ -82,18 +81,11 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
    and a retry that succeeded supersedes an earlier `failed` entry for the same tag and commit.
    Read only the entry's outcome, never `shipped_means`, which is free text. If a release tag
    contains the merge but none has such an entry (no entry, an incomplete one, or `failed` as its
-   newest entry), don't close: route the candidate to a human. If the release record can't be read,
-   close nothing and alarm as an error (step 7) — never treat an unreadable record as a missing
-   entry. Then read the commits between the merge commit and every release tag that contains it
-   (`git log <merge>..<tag>` for each). If any commit message both mentions undoing ("revert",
-   "back out", "roll back" or "undo" as whole words or their inflections in any letter case, so
-   "undocumented" doesn't match, including split forms such as "Back #10 out" or "Roll #10 back")
-   and names this PR — its number (`#N`, `PR N`, `owner/repo#N` or its URL, with `#10` not matching
-   `#100` and `PR 10` not matching `PR 100`), its title in quotes, or any of its commits as pushed
-   or as landed on trunk (full or abbreviated) — don't close: route the candidate to a human. It can
-   only ever stop a close (never decide a later commit restored the fix, and a plain reference such
-   as "follow-up to #10" does not stop one). A revert that names nothing, or names only a larger
-   merge that contained this PR, can't be seen: a maintainer who knows of one holds the issue.
+   newest entry), don't close: route the candidate to a human. Step 5 may still be running: once its
+   entry says `verified`, a later run closes the issue and drops the row. If the release record
+   can't be read, close nothing and alarm as an error (step 7) — never treat an unreadable record as
+   a missing entry. A record nobody has started yet counts as no entry. This step doesn't look for a
+   revert after the merge: a maintainer who knows of one holds the issue.
 3. **Verify single-surface — structured signals only.** Auto-close only an issue that resolves as a
    single unit: **exactly one** linked closing PR, **zero open task-list checkboxes** in the body,
    and **no** `multi-surface`/`epic` label. If it enumerates several distinct symptoms (>1 linked PR,
@@ -110,10 +102,10 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
 6. **Close with credit and ledger.** Close the issue with a **templated** credit line naming the
    resolving PR and release tag — no original prose, no conversation (public voice stays human;
    anything beyond the template is Band B **draft → human**). Append the close — issue, closing PR,
-   release tag, the release tags checked with their commits, timestamp — to the append-only
-   [action ledger](../action-watchdog/SKILL.md) the watchdog re-verifies. The ledger is *what to
-   check*, never the proof it was right, and step 1 reads it to skip an issue already closed.
-   Idempotent: a re-run re-checks the ledger and reopen-state and **never re-closes**.
+   release tag, timestamp in UTC — to the append-only [action ledger](../action-watchdog/SKILL.md)
+   the watchdog re-verifies. The ledger is *what to check*, never the proof it was right, and step 1
+   reads it to skip an issue already closed. Idempotent: a re-run re-checks the ledger and
+   reopen-state and **never re-closes**.
 7. **Silent-on-no-op; loud on error.** Nothing to close and nothing new to route → no output. A
    non-zero exit or timeout **alarms** (never fails silently); silent-on-no-op is for success with
    nothing to do, never for errors.
@@ -124,9 +116,8 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
   This is exactly the failure the gate is built to prevent. When in doubt, leave it open.
 - **"Merged" ≠ "shipped."** A merge on the trunk that no release tag contains is not provably
   shipped. Check tag containment (step 2), not just PR merge state. Nor is every tag a shipped
-  release: a pre-release or moving tag isn't a release, a release whose step 5 failed or recorded
-  nothing isn't provably shipped, and a revert between the merge and any release tag containing it
-  undid the fix (step 2).
+  release: a pre-release or moving tag isn't a release, and a release whose step 5 failed or
+  recorded nothing isn't provably shipped (step 2).
 - **Reading `shipped_means`.** It's free text, so the job never interprets it: step 5's outcome
   comes only from the release record's entry.
 - **Guessing resolution from free text.** "Resolved" comes only from structured signals — a linked
@@ -156,9 +147,6 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
   closes nothing.
 - A pre-release or moving tag is not a release: an issue whose merge only such a tag contains
   waits, unrouted.
-- A commit between the merge and any release tag containing it that both mentions undoing and names
-  the PR (step 2) routes the issue to a human; the job never decides a revert was restored, and a
-  plain reference such as "follow-up to #10" does not stop a close.
 - Only closes on github.com repositories. On any other host it closes nothing, and the issue is
   closed at release (by `release-pipeline` step 6 for the PRs it ships, by hand otherwise).
 - Multi-surface issues, reopened issues, and issues with post-merge "still broken" pushback are
