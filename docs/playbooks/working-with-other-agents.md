@@ -232,7 +232,7 @@ When several agents use one plugin, script, protocol or doc:
   or misplaced material. It proposes one list with reasons rather than applying changes; each approved
   change ships as its own PR through the gate. Skip the pass during a release freeze, on a young
   project with little to consolidate, or where maintainers run their own refactoring cadence; when
-  nothing is worth changing, say so in one line and leave the repo alone.
+  nothing is worth changing, log one line and leave the repo alone.
 
 ## Failure modes
 

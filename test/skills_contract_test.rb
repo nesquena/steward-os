@@ -1743,7 +1743,7 @@ class ConsolidationPassContractTest < Minitest::Test
                           'change ships as its own PR through the gate.'
     assert_includes home, 'Skip the pass during a release freeze, on a young project with little to ' \
                           'consolidate, or where maintainers run their own refactoring cadence; when ' \
-                          'nothing is worth changing, say so in one line and leave the repo alone.'
+                          'nothing is worth changing, log one line and leave the repo alone.'
   end
 
   def test_steward_role_links_to_consolidation_pass
@@ -1760,9 +1760,24 @@ class ConsolidationPassContractTest < Minitest::Test
     assert_includes setup, '## Section 9 — Consolidation pass *(optional)*'
     q25 = setup[/ 25\. \*\*.*?(?=---|\z)/m].to_s
     assert_includes q25, 'Do you want a recurring consolidation and simplification pass?'
-    assert_includes q25, 'No `config.yaml` key holds this pass;'
+    assert_includes q25, 'No `config.yaml` key holds this pass: if you opt in, record the cadence and skip ' \
+                         'rules in the recommended starting job set with a TODO to schedule it in your runner; ' \
+                         'if you say "skip / not yet," list it as a TODO; if you decline it, leave no TODO.'
     assert_includes q25, '[consolidation pass](../docs/playbooks/working-with-other-agents.md#owning-a-shared-asset)'
-    step2 = read('skills', 'project-system-setup', 'SKILL.md')[/ 2\. \*\*.*?(?= 3\. \*\*)/m].to_s
+    produces = setup[/## What the interview produces .*?\z/m].to_s
+    refute_includes produces, 'capturing every answer.'
+    assert_includes produces, 'capturing every configured answer (answers without a config key — Section 0\'s ' \
+                              'shape answers and scoreboard location, and Section 9\'s consolidation-pass ' \
+                              'cadence — stay out of `config.yaml` and go into the TODO list and recommended ' \
+                              'job set below).'
+    assert_includes produces, 'A recommended **starting job set** based on your autonomy posture (including ' \
+                              'the consolidation-pass cadence and skip rules if opted in).'
+    skill = read('skills', 'project-system-setup', 'SKILL.md')
+    step2 = skill[/ 2\. \*\*.*?(?= 3\. \*\*)/m].to_s
     assert_includes step2, 'labels & contributor trust (Section 8), and a recurring consolidation pass (Section 9).'
+    step5 = skill[/ 5\. \*\*.*?(?= 6\. \*\*)/m].to_s
+    assert_includes step5, 'If Section 9 opted into a consolidation pass, include its cadence and skip rules in ' \
+                           'the recommended starting job set with a TODO to schedule it (since no `config.yaml` ' \
+                           'key holds it); if the human declined it, leave no TODO.'
   end
 end

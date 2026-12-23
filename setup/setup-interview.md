@@ -216,18 +216,22 @@ The system can't screen PRs/issues for fit without knowing what "fits."
     merges, cuts and clarifications to the human rather than applying them. Name the cadence (for
     example, every two weeks) and when to skip it (such as during a release freeze), or skip it
     for a young project or one whose maintainers run their own refactoring cadence. No
-    `config.yaml` key holds this pass; note the cadence alongside your schedule or mark it
-    skipped. →
+    `config.yaml` key holds this pass: if you opt in, record the cadence and skip rules in the
+    recommended starting job set with a TODO to schedule it in your runner; if you say "skip / not
+    yet," list it as a TODO; if you decline it, leave no TODO. →
     [consolidation pass](../docs/playbooks/working-with-other-agents.md#owning-a-shared-asset).
 
 ---
 
 ## What the interview produces
 - A filled **[`config.yaml`](https://github.com/nesquena/steward-os/blob/main/setup/config.template.yaml)**
-  capturing every answer. See Steward's own filled
+  capturing every configured answer (answers without a config key — Section 0's shape answers and
+  scoreboard location, and Section 9's consolidation-pass cadence — stay out of `config.yaml` and
+  go into the TODO list and recommended job set below). See Steward's own filled
   [`setup/config.yaml`](https://github.com/nesquena/steward-os/blob/main/setup/config.yaml) for a real example.
 - A short **TODO list** of any sections you skipped, so it's clear what's not yet wired.
-- A recommended **starting job set** based on your autonomy posture.
+- A recommended **starting job set** based on your autonomy posture (including the
+  consolidation-pass cadence and skip rules if opted in).
 
 Once config exists, every playbook and skill reads from it — the scope anchors drive the PR screen,
 the repo list drives routing, the test command drives the gate, and so on. Re-run the interview any
