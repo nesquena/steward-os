@@ -34,7 +34,9 @@ falls through the cracks.
 
 ## Level 3 — Mechanical autonomous actions (Band A, watchdogged)
 Promote the safe, mechanical actions to autonomous, each with a [watchdog](../playbooks/watchdog-pattern.md):
-deterministic label-sync and the strict shipped-issue auto-close.
+deterministic label-sync and the strict shipped-issue auto-close. Because `release-pipeline` arrives
+at Level 4, someone at Level 3 writes each release's entry in the release record by hand after
+verifying it shipped, or `issue-autoclose` closes nothing.
 Follow the [autonomy ladder](../playbooks/autonomy-ladder.md) — small batch, verify, expand, watch.
 Cost: building the deterministic scripts + the watchdog. Value: the routine maintenance runs itself,
 verifiably.

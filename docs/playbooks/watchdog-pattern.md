@@ -68,7 +68,7 @@ correct. That independent check is the watchdog.
 ## What to check (examples)
 - **Autonomous issue closes:** is the issue still closed? Is the cited PR really merged and does it
   really link the issue? Does the cited release tag actually contain the merge commit? Was it
-  reopened with a complaint?
+  reopened with a complaint? Does the release record say that release was verified?
 - **Autonomous labels:** does every applied label still match the source signal? Did the action
   override a human's label (it shouldn't have)?
 - **Fleet liveness (heartbeat):** did every enabled scheduled job run on time, deliver, and not
