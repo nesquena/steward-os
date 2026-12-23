@@ -15,19 +15,27 @@ description: Independently fact-check the autonomous actions the system took (is
    what it closed, labeled or marked on its own, and the announcement posts a human keyed. The ledger
    is the list of *what to check*, never the evidence of correctness.
 2. **Re-verify each action against LIVE ground truth, independently:**
-   - **Autonomous closes** ([`issue-autoclose`](../issue-autoclose/SKILL.md)): is the issue still
-     closed? Is the cited PR actually merged and does it still link the issue? Does the cited release
-     tag actually contain the merge commit? Is the cited tag a release tag (not marked pre-release by
-     the host, with no pre-release suffix, and not one that moves from release to release)? Did the
-     newest entry in the [release record](../release-pipeline/SKILL.md#the-release-record) for that
-     tag and its commit as of the ledger row's time say `verified`? Does any commit between the merge
-     and the release tags recorded on the ledger row (with their commits, or the cited tag on an
-     older row) match [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2's revert rule? Was it
-     reopened with a complaint? → any mismatch = 🔴. Two cases are 🟡 instead: a newer `failed`
-     entry for that tag and commit after the close, and a ledger row older than the record's first
-     entry (or with no record at all), where the record check is skipped and reported once as 🟡.
-     Re-derive the tag, its pre-release status, containment and reverts live from the repository;
-     the record is evidence for step 5's outcome only.
+   - **Autonomous closes** ([`issue-autoclose`](../issue-autoclose/SKILL.md)): look everything up
+     live from the host, the repository and the
+     [release record](../release-pipeline/SKILL.md#the-release-record) — the ledger row's checked
+     tags, commits and time only choose the colour, never what is checked. If the issue isn't
+     closed, the cited PR isn't merged or no longer links it, or it was reopened with a complaint,
+     that's 🔴. For the release checks, check all four live: Is the cited tag a release tag (not
+     marked pre-release by the host, with no pre-release suffix, and not one that moves from release
+     to release)? Does the commit contain the merge? Does the release record show `verified` for
+     that tag and commit? Does any commit between the merge and *any* live release tag containing it
+     match [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2's revert rule? Here 🔴 means the
+     problem was already there when the job closed the issue, and 🟡 means it came later or nobody
+     can tell. The cases easy to get wrong: an undo match in a release tag listed on the row is 🔴,
+     while one in another live release tag containing the merge (or on an older row listing no tags)
+     is 🟡; on a row listing tags, no `verified` newest entry at close time (missing, `failed`, or
+     no record at all) is 🔴, whereas no entry at close time on an older row listing no tags is 🟡;
+     a `failed` entry after a `verified` close is 🟡, unless a newer `verified` entry has since
+     superseded it (then report nothing); a non-release cited tag or a commit on the row that
+     doesn't contain the merge is 🔴, while a cited tag that now points at a different commit than
+     the row says is 🟡. If the release record can't be read, alarm as an error — never treat it as
+     "no record". Report each 🟡 once per row, not on every run. The record is evidence for step 5's
+     outcome only; re-derive tags, pre-release status, containment and reverts live.
    - **Autonomous labels** ([`label-sync`](../label-sync/SKILL.md)): for each ledger'd label, does it
      still match its source signal, is it within the declared `labels:` allowlist, and was it
      *add-only* — i.e. did the job avoid removing, reassigning, or overriding a human-applied label?
@@ -79,10 +87,13 @@ description: Independently fact-check the autonomous actions the system took (is
 
 ## Verification
 - Deliberately record a *wrong* action (in a test ledger) and confirm the watchdog flags it 🔴.
-- Record a test close that cites a pre-release tag, a release whose newest release-record entry
-  as of the close wasn't `verified`, or a PR matching `issue-autoclose` step 2's revert rule in a
-  recorded release tag, and confirm each is flagged 🔴; confirm a later `failed` entry or a
-  pre-record close is flagged 🟡 (once for pre-record closes).
+- Record test closes that fail a release check at close time (a pre-release tag, a row listing
+  tags with no `verified` newest release-record entry at close, or an `issue-autoclose` step 2
+  revert match in a listed tag) and confirm each is flagged 🔴; confirm later or undecidable
+  release issues (a revert in a live release tag not listed on the row, a cited tag moved to
+  another commit, a later `failed` entry not superseded by a newer `verified` one, or an older row
+  listing no tags with no entry at close) are flagged 🟡 once per row; confirm an unreadable
+  release record alarms as an error rather than being treated as "no record".
 - On a repository declared `host_closes_on_merge: false`, merge a PR that closes a test issue with
   the host's closing on, and confirm the watchdog flags it 🟡.
 - On a clean state, the watchdog is silent.

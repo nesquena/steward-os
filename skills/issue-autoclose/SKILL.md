@@ -83,12 +83,13 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
    newest entry), don't close: route the candidate to a human. Then read the commits between the
    merge commit and every release tag that contains it (`git log <merge>..<tag>` for each). If any
    commit message both mentions undoing ("revert", "back out", "roll back" or "undo" in any form or
-   letter case) and names this PR — its number (`#N`, `owner/repo#N` or its URL, with `#10` not
-   matching `#100`), its title in quotes, or any of its commits as pushed or as landed on trunk
-   (full or abbreviated) — don't close: route the candidate to a human. It can only ever stop a
-   close (never decide a later commit restored the fix, and a plain reference such as "follow-up to
-   #10" does not stop one). A revert that names nothing can't be seen: a maintainer who knows of one
-   holds the issue.
+   letter case, including split forms such as "Back #10 out" or "Roll #10 back") and names this PR
+   — its number (`#N`, `PR N`, `owner/repo#N` or its URL, with `#10` not matching `#100` and `PR 10`
+   not matching `PR 100`), its title in quotes, or any of its commits as pushed or as landed on
+   trunk (full or abbreviated) — don't close: route the candidate to a human. It can only ever stop
+   a close (never decide a later commit restored the fix, and a plain reference such as "follow-up
+   to #10" does not stop one). A revert that names nothing, or names only a larger merge that
+   contained this PR, can't be seen: a maintainer who knows of one holds the issue.
 3. **Verify single-surface — structured signals only.** Auto-close only an issue that resolves as a
    single unit: **exactly one** linked closing PR, **zero open task-list checkboxes** in the body,
    and **no** `multi-surface`/`epic` label. If it enumerates several distinct symptoms (>1 linked PR,
@@ -106,9 +107,9 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
    resolving PR and release tag — no original prose, no conversation (public voice stays human;
    anything beyond the template is Band B **draft → human**). Append the close — issue, closing PR,
    release tag, the release tags checked with their commits, timestamp — to the append-only
-   [action ledger](../action-watchdog/SKILL.md) the watchdog re-verifies. The ledger is *what to check*, never the proof it was right, and step 1
-   reads it to skip an issue already closed. Idempotent: a re-run re-checks the ledger and
-   reopen-state and **never re-closes**.
+   [action ledger](../action-watchdog/SKILL.md) the watchdog re-verifies. The ledger is *what to
+   check*, never the proof it was right, and step 1 reads it to skip an issue already closed.
+   Idempotent: a re-run re-checks the ledger and reopen-state and **never re-closes**.
 7. **Silent-on-no-op; loud on error.** Nothing to close and nothing new to route → no output. A
    non-zero exit or timeout **alarms** (never fails silently); silent-on-no-op is for success with
    nothing to do, never for errors.
@@ -162,7 +163,7 @@ the strict path [`issue-triage`](../issue-triage/SKILL.md) defers to — triage 
 - Re-running immediately is a **no-op** (ledger + reopen-state respected) — it never re-closes and
   never reopens.
 - With nothing to close and nothing new to route, the job is **silent**; on error, it **alarms**.
-- A candidate that fails a gate in steps 3-5 is routed to a human even when nothing else qualifies
+- A candidate that fails a gate in steps 2-5 is routed to a human even when nothing else qualifies
   to close; one only waiting for a release (step 2) stays open and unrouted, except under
   `style: continuous`, where step 2 routes it.
 - It skips a repository whose `host_closes_on_merge` is `true`.

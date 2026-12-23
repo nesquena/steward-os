@@ -190,8 +190,11 @@ who already pulled or deployed, so a merge isn't
    A PR whose change a revert in the range undid, and nothing restored, isn't covered: its issues
    stay open, named to the maintainer. Read a revert from what `git revert` writes (`This reverts
    commit <sha>` naming the PR's merge commit or a commit of it) or GitHub's `Reverts owner/repo#N`;
-   a revert of that revert restores it. A revert by hand that names nothing can't be seen: a maintainer who knows of
-   one holds the issue. Under `style: continuous` every merge is its own release, so only this
+   a revert of that revert restores it. A commit in the range that matches
+   [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2's revert rule in any other wording is
+   named to the maintainer instead of closing the PR's issues. A revert by hand that names nothing
+   can't be seen: a maintainer who knows of one holds the issue. Under `style: continuous` every
+   merge is its own release, so only this
    run's PR. For each PR, close it if it's still open, and close every issue it links as closing
    (the host's closing links: on GitHub, `Closes #N` in its description or a sidebar link, not a
    keyword only in a commit message; on GitLab, a closing pattern in one of the merge request's
@@ -232,13 +235,15 @@ trailer exists; it does **not** prove the *name* is right.
 Step 5's outcome belongs to one release, not to the project's configuration, so it's kept per
 release. When step 5 reaches an outcome, append an entry for the release: its tag, its release
 commit, the outcome (`verified` when every part of "shipped" that step 5 checks held, `failed` when
-step 5 stopped on a mismatch or a failed deploy), and the time. Keep it where step 4 keeps the
-candidate and digest, outside anything a contributor can write, like the sandbox rule's receipt (a
-project that publishes no artifact keeps it in the same kind of place). The record is append-only —
-entries are never edited — so a re-run of step 5 on the same tag and commit (such as a deploy that
-timed out and succeeded on retry) appends a new entry, and readers use the newest entry for that tag
-and commit. While step 6 waits on a digest no source gives yet, or on an unfinished comparison, step
-5 has no outcome, and nothing is appended.
+step 5 stopped on a mismatch or a failed deploy), and the time it was appended. Keep it where step 4
+keeps the candidate and digest, outside anything a contributor can write, like the sandbox rule's
+receipt (a project that publishes no artifact keeps it in the same kind of place). The record is
+append-only — entries are never edited — so a re-run of step 5 on the same tag and commit (such as a
+deploy that timed out and succeeded on retry) appends a new entry, and readers use the newest entry
+for that tag and commit. Here the time is when the entry is appended (never an earlier release
+date), and "newest" means last appended, so a hand-written entry with an earlier date cannot
+backdate itself and turn a correct close red. While step 6 waits on a digest no source gives yet, or
+on an unfinished comparison, step 5 has no outcome, and nothing is appended.
 
 [`issue-autoclose`](../issue-autoclose/SKILL.md) step 2 closes only on a release whose newest entry
 for that tag and commit says `verified`, and the [watchdog](../action-watchdog/SKILL.md)'s
@@ -276,8 +281,8 @@ entry, so the same holds for it until someone appends one.
   registry or a deploy target, and kept only step 4's candidate and digest and step 5's
   release-record entry.
 - Each release that reached an outcome in step 5 has an appended, unedited entry in the release
-  record (tag, release commit, `verified` or `failed`, time), with any re-run on the same tag and
-  commit appending a newer entry rather than editing the old one.
+  record (tag, release commit, `verified` or `failed`, append time), with any re-run on the same
+  tag and commit appending a newer entry rather than editing the old one.
 - The author is credited identically on every surface, and the handle is the real author of the work.
 - Every PR the release contains, and every issue each links as closing, is closed with version +
   thanks, except an issue a human holds, which stays open and is named to the maintainer; the
