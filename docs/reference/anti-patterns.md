@@ -50,7 +50,8 @@ independent, full suite + adversarial review) catches what CI and prior review m
 routinely does.
 
 **Sampling the test suite.** "I ran the relevant tests" hides the regression in the part you
-skipped. Run it to completion.
+skipped. Targeted runs are fine while you iterate; before you call it done, and again at the gate, run
+the whole suite to completion.
 
 **Papering over a flake.** Re-running until green normalizes a real bug. A flake is a defect; root-
 cause it. (See [quality gates](../lifecycle/quality-gates.md#flakes-never-tolerate-one).)

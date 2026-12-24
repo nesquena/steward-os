@@ -51,6 +51,10 @@ What is specific to several agents:
 4. **Let scripts do what can be counted.** Waiting, signatures and holds belong to scripts, hooks and
    the channel ([deterministic where possible](scheduled-jobs.md#deterministic-where-possible-no-llm-in-the-loop));
    agents do the judgment.
+5. **A peer's objection is a claim to check, not a stop.** Check it at the live source. If it holds, act
+   on it; if it doesn't, tell the peer why and carry on; if you can't tell, hold that step and ask the
+   human. The canonical rules, an open review finding, a guard, and a hold from the agent that
+   [gates the step](#gating-each-others-irreversible-steps) still stop you.
 
 ## The channel
 
@@ -149,12 +153,18 @@ source.**
 - **The worker reports, the lead reviews.** The worker returns the SHA, the red-before-green proof, the
   commands it ran and what it didn't verify, and the lead reviews it like any contributor's work. Whether
   the lead's review counts as a gate reading:
-  [independent readers](../lifecycle/quality-gates.md#independent-readers).
+  [independent readers](../lifecycle/quality-gates.md#independent-readers). The brief says how much
+  checking the work needs beyond what the gate requires, since agents differ in how much they do by
+  default. The lead usually can't see the worker's session, so the report has to say what was tried and
+  skipped.
 - **An exact spec.** For a fix: an applyable patch plus a table of cases with expected outcomes. The
   executor applies it to the reviewed head, runs every row, and reports each with its actual output.
   If the patch doesn't apply, it stops rather than adapting it. Whoever wrote the patch wrote the
   change, whoever commits it: the readings of the new head come from a reader who didn't write it
   ([independent readers](../lifecycle/quality-gates.md#independent-readers)).
+- **For open-ended work, the spec is the goal.** Nobody knows the steps of a performance job or an
+  exploration in advance. Give the goal, how it's measured, what must not change, and the limit on time
+  or cost.
 - **The executor re-checks before acting,** including the brief's premises (the function, file or
   behaviour it names). A premise that doesn't hold is reported before building, not built around.
 - **The failure first, any fix labeled.** A brief for a fix gives the failure and how to reproduce it
@@ -228,11 +238,12 @@ When several agents use one plugin, script, protocol or doc:
   clarifications to the human. A steward can run the same Band-B pass over the whole project it
   stewards — code, docs, configuration and agent instructions — using the
   [change-together lens](../reference/coding-principles.md#what-changes-together-lives-together):
-  copies of one rule (keep one home and link to it), contradictions, surplus nothing uses, and stale
-  or misplaced material. It proposes one list with reasons rather than applying changes; each approved
-  change ships as its own PR through the gate. Skip the pass during a release freeze, on a young
-  project with little to consolidate, or where maintainers run their own refactoring cadence; when
-  nothing is worth changing, log one line and leave the repo alone.
+  copies of one rule (keep one home and link to it), contradictions, surplus nothing uses, stale or
+  misplaced material, and instructions that work around the habits of a model no longer in use. It
+  proposes one list with reasons rather than applying changes; each approved change ships as its own PR
+  through the gate. Skip the pass during a release freeze, on a young project with little to
+  consolidate, or where maintainers run their own refactoring cadence; when nothing is worth changing,
+  log one line and leave the repo alone.
 
 ## Failure modes
 
