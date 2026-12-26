@@ -905,24 +905,6 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes q, 'for d in /path/to/steward-os/skills/*/; do cp -R "${d%/}" .claude/skills/; done'
   end
 
-  # A pin bump reads everything, pauses before anything changes, lints until clean before the checkout
-  # moves, and resumes only once the agents have the new skills.
-  def test_quickstart_pin_bump_steps_run_in_a_safe_order
-    steps = ['1. **Read.** In the pinned checkout, fetch the new commit (`git fetch origin`) and read everything that ' \
-             'changed (`git diff <old>..<new>`).',
-             '2. **Stop.** Pause the scheduler and let running jobs finish. Save a copy of your config.',
-             '3. **Repair.** Run the new commit\'s `bin/config-lint` against your config, from a second checkout or ' \
-             'worktree at the new sha (it checks against that commit\'s template). Fix what it reports and run it ' \
-             'again until it exits 0, since fixing one error can uncover others, then read its warnings.',
-             '4. **Move.** Move the pinned checkout to the new sha and record it. Remove the old steward-os skill ' \
-             'copies or links and add the new ones; in a rules file, rebuild the routing table.',
-             '5. **Restart.** Have every agent load the new skills (a new session, where they\'re read only at ' \
-             'launch) and confirm it reads the checkout at the recorded sha. Then resume the scheduler.',
-             'If a step fails, go back on all three together: the old sha, its skills and the saved config, loaded ' \
-             'as in step 5 before you resume.']
-    assert_includes read('quickstart.md'), steps.join(' ')
-  end
-
   def test_extensions_only_adds_settings
     assert_includes read('quickstart.md'),
                     'It only adds settings: anything the template has a key for (a job\'s switch, an output ' \
@@ -943,8 +925,10 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes skill, 'A lint error inside the `extensions:` block is the human\'s to fix, not an edit.'
     assert_includes skill.split('## Verification').last,
                     'An `extensions:` block that was there before is still there and unchanged, apart from fixes the ' \
-                    'human made: compare it with the saved copy, and report only whether it matches, never its ' \
-                    'values. Delete the copy only once this holds.'
+                    'human made: compare it with the saved copy, and report only whether it matches, never its values.'
+    assert_includes skill.split('## Verification').last,
+                    'If you saved a copy of an earlier config, delete it only once every check above holds for the ' \
+                    'file as last written: after another write, compare the `extensions:` block again.'
   end
 
   def test_quickstart_maps_github_urls_to_checkout_for_all_runtimes

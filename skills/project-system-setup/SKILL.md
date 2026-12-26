@@ -59,8 +59,10 @@ and produces the project's `config.yaml` from the
   is not a pass, wherever the error sits, including inside a kept `extensions:` block.
 - An `extensions:` block that was there before is still there and unchanged, apart from fixes the
   human made: compare it with the saved copy, and report only whether it matches, never its
-  values. Delete the copy only once this holds.
+  values.
 - Every block the human confirmed as not applicable is listed under `not_applicable` and is deleted
   or `{}`.
 - Every required section is filled or explicitly marked TODO.
 - The human knows their starting adoption level and the next rung.
+- If you saved a copy of an earlier config, delete it only once every check above holds for the file
+  as last written: after another write, compare the `extensions:` block again.

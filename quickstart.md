@@ -106,22 +106,6 @@ rules file, so every session finds them.
   inside it too. Its contents aren't checked for shape or meaning, but they must pass the lint's
   parse rules (quote dates and times, for example).
 
-Bumping the pin moves the checkout to a newer commit, which changes every skill, the template and the
-gates at once. The pin, the config and the skills change together:
-1. **Read.** In the pinned checkout, fetch the new commit (`git fetch origin`) and read everything that
-   changed (`git diff <old>..<new>`).
-2. **Stop.** Pause the scheduler and let running jobs finish. Save a copy of your config.
-3. **Repair.** Run the new commit's `bin/config-lint` against your config, from a second checkout or
-   worktree at the new sha (it checks against that commit's template). Fix what it reports and run it
-   again until it exits 0, since fixing one error can uncover others, then read its warnings.
-4. **Move.** Move the pinned checkout to the new sha and record it. Remove the old steward-os skill
-   copies or links and add the new ones; in a rules file, rebuild the routing table.
-5. **Restart.** Have every agent load the new skills (a new session, where they're read only at
-   launch) and confirm it reads the checkout at the recorded sha. Then resume the scheduler.
-
-If a step fails, go back on all three together: the old sha, its skills and the saved config, loaded
-as in step 5 before you resume.
-
 **Publishing a package from this repo?** Keep Steward's files out of the package manifest. A file
 list built from a Git pathspec such as `git ls-files '*.md'` matches in subdirectories too, so it
 also picks up the copied `SKILL.md` files and a Markdown rules file.
