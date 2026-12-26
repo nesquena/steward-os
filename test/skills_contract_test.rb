@@ -303,7 +303,7 @@ class BatchedReleaseContractTest < Minitest::Test
                           'ungated merge stops it until the human decides, named to them.'
     assert_includes load, 'Name to the human, before they tag, any other commit the release commit contains, and no ' \
                           'earlier release tag does, that no gated merge brought in (a direct push or a revert; not ' \
-                          'the release commit itself); step 4 still runs, unless one of them puts a stop in force ' \
+                          'the release commit itself); step 4 still runs, unless a stop is in force ' \
                           '([rule 4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution), ' \
                           '"Trunk commits no PR brought in"), and their tag is their decision on those ' \
                           'commits.'
@@ -1841,8 +1841,8 @@ class ProposalRefsContractTest < Minitest::Test
 end
 
 class TrunkCommitsContractTest < Minitest::Test
-  # A trunk commit that no merged PR brought in is read before anything runs, and one nobody can
-  # explain stops every run in the repository until a human ends the stop. Whitespace-folded.
+  # A trunk commit that no merged PR brought in is read before anything runs. One nobody can explain
+  # stops every run in the repository until a human says what may run. Whitespace-folded.
   def read(*path)
     File.read(File.join(ROOT, *path), encoding: 'UTF-8').gsub(/\s+/, ' ')
   end
@@ -1850,19 +1850,22 @@ class TrunkCommitsContractTest < Minitest::Test
   def test_spine_stops_the_repository_on_an_unexplained_trunk_commit
     spine = read('docs', 'reference', 'security-spine.md')
     rule = spine[/\*\*Trunk commits no PR brought in\.\*\*.*?(?=\*\*Normative acceptance matrix)/].to_s
-    assert_includes rule, 'keep a note per repository, where contributors can\'t write, of the last trunk head you ' \
-                          'cleared and any stop in force, and read it before you run anything from the repository.'
-    assert_includes rule, 'ask the host, by commit ID, which merged PR brought in each one.'
-    assert_includes rule, '**Read each commit that has none**, inertly, as everything it changed against its first parent.'
+    assert_includes rule, 'agent or editor settings, a hook, a workflow, an install or build script, test setup. ' \
+                          'So before you run anything from the repository:'
+    assert_includes rule, 'ask the host, by commit ID, which merged PR brought in each one. Read each commit that ' \
+                          'has none, inertly, as everything it changed against its first parent.'
     assert_includes rule, '**Stop if one can\'t be explained:** it adds or changes a file of those kinds and nothing ' \
                           'you know of accounts for it (an issue, a release, a human\'s word, never the commit\'s own ' \
-                          'message), or any change in it looks hostile, an unfamiliar dependency included.'
-    assert_includes rule, 'run nothing from the repository (no branch, PR or release, sandboxed or not), and ask a ' \
-                          'human in private.'
-    assert_includes rule, 'Only a human ends a stop, and the note says how.'
-    assert_includes rule, 'from then on a branch or PR head runs only if it contains that one or the human names it too'
+                          'message), or any change in it looks hostile, an unfamiliar dependency included. Run ' \
+                          'nothing from the repository, no branch, PR or release, sandboxed or not, and ask a human ' \
+                          'in private.'
+    assert_includes rule, '**Keep a note** of the last head you cleared and any stop, where contributors can\'t write'
+    assert_includes rule, 'Only a human ends a stop, and they decide what may run again; it stays in force for the rest.'
+    assert_includes rule, 'removing the commit from the trunk isn\'t enough: a branch or PR made while it was there can ' \
+                          'still carry it'
     assert_includes rule, 'Skip it where the host blocks direct pushes to the trunk and no account can bypass the block.'
-    assert_includes spine, '| Stop: nothing from the repository runs, sandboxed or bare, until a human ends the stop.'
+    assert_includes spine, '| Stop: nothing from the repository runs, sandboxed or bare, except what a human who has ' \
+                           'looked at it says may run. |'
   end
 
   def test_deep_review_checks_the_trunk_before_its_first_run
@@ -1871,14 +1874,14 @@ class TrunkCommitsContractTest < Minitest::Test
     check = step1.index('Before anything from the repository runs, trunk or PR, read rule 4\'s note')
     repro = step1.index('Reproduce the bug on the trusted trunk')
     assert check && repro && check < repro, 'the trunk check comes before the first run'
-    assert_includes step1, 'and nothing you know of accounts for it, or any change in it looks hostile, write a stop ' \
-                           'in the note and ask a human in private. While a stop is in force, run nothing.'
-    step2 = skill[/ 2\. \*\*.*?(?= 3\. \*\*)/m].to_s
-    assert_includes step2, 'a stop in force, or a head that lacks the clean trunk head a human named when a stop ' \
-                           'ended; the last two apply to a trusted PR too).'
-    step6 = skill[/ 6\. \*\*.*?(?= 7\. \*\*)/m].to_s
-    assert_includes step6, '- *a stop in force* → a human ends it, then start again at step 1;'
-    assert_includes step6, 'A human run replaces neither of these two.'
+    assert_includes step1, 'read inertly each new commit no merged PR brought in. If one adds or changes agent or ' \
+                           'editor settings, a hook, a workflow, an install or build script or test setup and nothing ' \
+                           'you know of accounts for it, or any change in it looks hostile, write a stop in the note, ' \
+                           'run nothing, and ask a human in private.'
+    assert_includes skill, 'or a stop in force, which covers a trusted PR too).'
+    assert_includes skill, 'A trunk that moved gets step 1\'s check before it runs.'
+    assert_includes skill, '- *a stop in force* → a human says this head may run, then start again at step 1. A human ' \
+                           'run doesn\'t replace that.'
   end
 
   def test_a_repro_on_the_trunk_waits_for_the_check

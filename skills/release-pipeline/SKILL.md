@@ -30,7 +30,7 @@ that merge from its kept receipt under the precondition below (the gate isn't re
 merge with no such receipt counts as ungated); an ungated merge stops it until the human decides,
 named to them. Name to the human, before they tag, any other commit the release commit contains, and
 no earlier release tag does, that no gated merge brought in (a direct push or a revert; not the
-release commit itself); step 4 still runs, unless one of them puts a stop in force ([rule
+release commit itself); step 4 still runs, unless a stop is in force ([rule
 4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution), "Trunk commits no
 PR brought in"), and their tag is their decision on those commits. A human
 tags a release cut from trunk, on the release commit step 4 checked, and only once step 4 has passed
