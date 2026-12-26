@@ -447,6 +447,14 @@ class ExtensionsTest < Minitest::Test
     end
   end
 
+  def test_a_wrong_shape_never_prints_the_value
+    ['s3cret', ['s3cret'], [{ 'token' => 's3cret' }]].each do |value|
+      lines = errors_for('extensions' => value).map(&:to_line)
+      assert(lines.any? { |l| l.include?("got #{value.class}") }, lines.inspect)
+      refute(lines.any? { |l| l.include?('s3cret') }, lines.inspect)
+    end
+  end
+
   def test_typos_stay_unknown_keys
     assert_includes errors_for('extension' => { 'a' => 1 }).map(&:rule), :unknown_key
     assert_includes errors_for('extensionsx' => { 'a' => 1 }).map(&:rule), :unknown_key

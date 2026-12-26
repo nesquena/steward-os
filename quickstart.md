@@ -90,10 +90,13 @@ the repo). When you run the setup interview, tell the agent where on your machin
 - **Pin:** read steward-os from a local checkout pinned to a commit. Record the sha somewhere durable,
   such as next to your config.
 - **State paths** outside the repo are absolute, so `bin/config-lint` can't tell whether they are
-  private. It warns about the index and the capture or divert destinations only when `issue_capture`
-  is enabled or marked not applicable, or an announcements or issue-autoclose job is on. It says
-  nothing for other public-writing jobs (such as label-sync) or other paths (such as
-  `trust.ledger_path`): check the privacy of each yourself.
+  private. What it warns about depends on your config. With `issue_capture` enabled: the index, the
+  capture paths, and the digest, alarm and security-contact destinations. With it marked not
+  applicable: the index, `alarms_to` and `security_contact`. With neither, and an announcements or
+  issue-autoclose job on: the index alone. It says nothing for other public-writing jobs (such as
+  label-sync) or other paths (such as `trust.ledger_path`). Check the privacy of everything it
+  doesn't name yourself, starting with `alarms_to` and `security_contact`, where a vulnerability
+  report is sent.
 - **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail the
   lint as unknown keys. Skills never read it, and nothing in it may change an autonomy band, a gate or a
   safety setting. The template's rule against secrets in `config.yaml` applies inside it too.

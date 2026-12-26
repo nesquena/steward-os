@@ -401,7 +401,8 @@ module ConfigContract
 
     ext = config[RESERVED_KEY]
     if config.key?(RESERVED_KEY) && !ext.nil? && !ext.is_a?(Hash)
-      violations << type_error(:type_mapping, RESERVED_KEY, ext, 'a mapping of runtime-owned settings')
+      # Name the type only: a runtime's settings can hold a token, and this prints to a terminal or CI log.
+      violations << err(:type_mapping, RESERVED_KEY, "expected a mapping of runtime-owned settings, got #{ext.class}")
     end
 
     violations + repository_violations(config) + job_type_violations(config)
