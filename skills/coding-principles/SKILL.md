@@ -35,8 +35,9 @@ Full reasoning: [coding principles reference](../../docs/reference/coding-princi
 3. **Read before you write.** Read the file's exports, the callers of what you're touching, and the
    utilities it depends on. For any "swap A for B" / "change the source of truth," find every
    consumer of A *before* changing the producer.
-4. **Reproduce first** (for a bug). Prove it's broken on the current trunk; write the failing test
-   (red) before the fix.
+4. **Reproduce first** (for a bug). Prove it's broken on the current trunk, once [rule
+   4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution)'s check for
+   trunk commits no PR brought in lets it run; write the failing test (red) before the fix.
 
 ## While you write
 5. **Climb the minimalism ladder.** Take the first rung that holds, *after* you understand the flow:

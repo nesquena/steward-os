@@ -303,7 +303,9 @@ class BatchedReleaseContractTest < Minitest::Test
                           'ungated merge stops it until the human decides, named to them.'
     assert_includes load, 'Name to the human, before they tag, any other commit the release commit contains, and no ' \
                           'earlier release tag does, that no gated merge brought in (a direct push or a revert; not ' \
-                          'the release commit itself); step 4 still runs, and their tag is their decision on those ' \
+                          'the release commit itself); step 4 still runs, unless one of them puts a stop in force ' \
+                          '([rule 4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution), ' \
+                          '"Trunk commits no PR brought in"), and their tag is their decision on those ' \
                           'commits.'
     assert_includes load, 'A human tags a release cut from trunk, on the release commit step 4 checked, and only once ' \
                           'step 4 has passed for it; name that commit to them and say whether it passed.'
@@ -1839,34 +1841,49 @@ class ProposalRefsContractTest < Minitest::Test
 end
 
 class TrunkCommitsContractTest < Minitest::Test
-  # A trunk commit that no merged PR brought in is read before that trunk runs. Whitespace-folded.
+  # A trunk commit that no merged PR brought in is read before anything runs, and one nobody can
+  # explain stops every run in the repository until a human ends the stop. Whitespace-folded.
   def read(*path)
     File.read(File.join(ROOT, *path), encoding: 'UTF-8').gsub(/\s+/, ' ')
   end
 
-  def test_spine_reads_direct_pushes_before_the_trunk_runs
+  def test_spine_stops_the_repository_on_an_unexplained_trunk_commit
     spine = read('docs', 'reference', 'security-spine.md')
     rule = spine[/\*\*Trunk commits no PR brought in\.\*\*.*?(?=\*\*Normative acceptance matrix)/].to_s
-    assert_includes rule, 'So before you check out or run a trunk head you haven\'t cleared:'
+    assert_includes rule, 'keep a note per repository, where contributors can\'t write, of the last trunk head you ' \
+                          'cleared and any stop in force, and read it before you run anything from the repository.'
     assert_includes rule, 'ask the host, by commit ID, which merged PR brought in each one.'
     assert_includes rule, '**Read each commit that has none**, inertly, as everything it changed against its first parent.'
-    assert_includes rule, 'Run nothing from a held commit or from any commit that contains it, a PR branched from ' \
-                          'that trunk or rebased onto it included, and ask a human in private.'
+    assert_includes rule, '**Stop if one can\'t be explained:** it adds or changes a file of those kinds and nothing ' \
+                          'you know of accounts for it (an issue, a release, a human\'s word, never the commit\'s own ' \
+                          'message), or any change in it looks hostile, an unfamiliar dependency included.'
+    assert_includes rule, 'run nothing from the repository (no branch, PR or release, sandboxed or not), and ask a ' \
+                          'human in private.'
+    assert_includes rule, 'Only a human ends a stop, and the note says how.'
+    assert_includes rule, 'from then on a branch or PR head runs only if it contains that one or the human names it too'
     assert_includes rule, 'Skip it where the host blocks direct pushes to the trunk and no account can bypass the block.'
-    assert_includes spine, 'nothing runs from it or from any commit that contains it, PR heads included, until a ' \
-                           'human clears it. |'
+    assert_includes spine, '| Stop: nothing from the repository runs, sandboxed or bare, until a human ends the stop.'
   end
 
-  def test_deep_review_checks_the_trunk_before_its_first_trunk_run
+  def test_deep_review_checks_the_trunk_before_its_first_run
     skill = read('skills', 'pr-deep-review', 'SKILL.md')
     step1 = skill[/ 1\. \*\*.*?(?= 2\. \*\*)/m].to_s
-    check = step1.index('Before the trunk is checked out or run, read inertly each commit')
+    check = step1.index('Before anything from the repository runs, trunk or PR, read rule 4\'s note')
     repro = step1.index('Reproduce the bug on the trusted trunk')
-    assert check && repro && check < repro, 'the trunk check comes before the first trunk run'
-    assert_includes step1, 'run nothing from it or from any commit that contains it, this PR\'s head included, and ' \
-                           'ask a human in private'
+    assert check && repro && check < repro, 'the trunk check comes before the first run'
+    assert_includes step1, 'and nothing you know of accounts for it, or any change in it looks hostile, write a stop ' \
+                           'in the note and ask a human in private. While a stop is in force, run nothing.'
     step2 = skill[/ 2\. \*\*.*?(?= 3\. \*\*)/m].to_s
-    assert_includes step2, 'or a head that contains a commit held in step 1, trusted or not).'
+    assert_includes step2, 'a stop in force, or a head that lacks the clean trunk head a human named when a stop ' \
+                           'ended; the last two apply to a trusted PR too).'
+    step6 = skill[/ 6\. \*\*.*?(?= 7\. \*\*)/m].to_s
+    assert_includes step6, '- *a stop in force* → a human ends it, then start again at step 1;'
+    assert_includes step6, 'A human run replaces neither of these two.'
+  end
+
+  def test_a_repro_on_the_trunk_waits_for_the_check
+    assert_includes read('skills', 'coding-principles', 'SKILL.md'),
+                    'check for trunk commits no PR brought in lets it run'
   end
 end
 
