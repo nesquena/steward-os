@@ -30,9 +30,10 @@ that merge from its kept receipt under the precondition below (the gate isn't re
 merge with no such receipt counts as ungated); an ungated merge stops it until the human decides,
 named to them. Name to the human, before they tag, any other commit the release commit contains, and
 no earlier release tag does, that no gated merge brought in (a direct push or a revert; not the
-release commit itself); step 4 still runs, unless a stop is in force ([rule
-4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution), "Trunk commits no
-PR brought in"), and their tag is their decision on those commits. A human
+release commit itself); step 4 still runs, unless [rule
+4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution)'s check of trunk
+commits no PR brought in stops it, now or from an earlier session, and their tag is their decision
+on those commits. A human
 tags a release cut from trunk, on the release commit step 4 checked, and only once step 4 has passed
 for it; name that commit to them and say whether it passed. The PRs it covers are the set step 6
 defines. Where the project cuts its releases from trunk, a PR's run ends after step 3: it stamps and
@@ -45,9 +46,9 @@ way); if it doesn't say, ask the operator.
 Steps 1–5 can also run as a read-only check while a human still owns the publish, the common case
 for a hand-published package. The precondition below holds for the check as for any other run. The
 check pushes, merges, stamps, tags, publishes, deploys, closes and comments on nothing; the only
-things it keeps are step 4's candidate and digest, where step 4 keeps them, and step 5's entry in
-the [release record](#the-release-record). It reports each step's result to that human. For a PR
-not yet merged: whether its head is current on trunk (step 1),
+things it keeps are rule 4's note, step 4's candidate and digest, where step 4 keeps them, and step
+5's entry in the [release record](#the-release-record). It reports each step's result to that human.
+For a PR not yet merged: whether its head is current on trunk (step 1),
 whether the credit holds (step 2) and how the merge would keep attribution (step 3); it has no
 release commit yet, so the check stops there and says so. For a release cut from trunk: each merge's
 receipt and every other commit, as above. For a release commit the human names (cut from trunk, or
@@ -277,8 +278,8 @@ entry, so the same holds for it until someone appends one. Under `style: continu
   contributor-writable thread.
 - A release cut from trunk was tagged by a human, on the release commit step 4 passed.
 - A read-only check pushed nothing to the project's repository, wrote nothing to the host, the
-  registry or a deploy target, and kept only step 4's candidate and digest and step 5's
-  release-record entry.
+  registry or a deploy target, and kept only rule 4's note, step 4's candidate and digest, and step
+  5's release-record entry.
 - Each release that reached an outcome in step 5 has an appended, unedited entry in the release
   record (tag, release commit, `verified` or `failed`, append time in UTC), with any re-run on the
   same tag and commit appending a newer entry rather than editing the old one; under

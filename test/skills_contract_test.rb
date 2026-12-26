@@ -303,9 +303,9 @@ class BatchedReleaseContractTest < Minitest::Test
                           'ungated merge stops it until the human decides, named to them.'
     assert_includes load, 'Name to the human, before they tag, any other commit the release commit contains, and no ' \
                           'earlier release tag does, that no gated merge brought in (a direct push or a revert; not ' \
-                          'the release commit itself); step 4 still runs, unless a stop is in force ' \
-                          '([rule 4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution), ' \
-                          '"Trunk commits no PR brought in"), and their tag is their decision on those ' \
+                          'the release commit itself); step 4 still runs, unless ' \
+                          '[rule 4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution)\'s ' \
+                          'check of trunk commits no PR brought in stops it, now or from an earlier session, and their tag is their decision on those ' \
                           'commits.'
     assert_includes load, 'A human tags a release cut from trunk, on the release commit step 4 checked, and only once ' \
                           'step 4 has passed for it; name that commit to them and say whether it passed.'
@@ -335,7 +335,7 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes load, 'Steps 1–5 can also run as a read-only check while a human still owns the publish, the ' \
                           'common case for a hand-published package. The precondition below holds for the check as ' \
                           'for any other run. The check pushes, merges, stamps, tags, publishes, deploys, closes and ' \
-                          'comments on nothing; the only things it keeps are step 4\'s candidate and digest, where ' \
+                          'comments on nothing; the only things it keeps are rule 4\'s note, step 4\'s candidate and digest, where ' \
                           'step 4 keeps them, and step 5\'s entry in the [release record](#the-release-record). It ' \
                           'reports each step\'s result to that human. For a PR not yet merged: ' \
                           'whether its head is current on trunk (step 1), whether the credit holds (step 2) and how ' \
@@ -354,7 +354,7 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes load, 'This skill is Band B, and it stays there — a human owns the final merge call.'
     assert_includes skill.split('## Verification').last,
                     'A read-only check pushed nothing to the project\'s repository, wrote nothing to the host, the ' \
-                    'registry or a deploy target, and kept only step 4\'s candidate and digest and step 5\'s ' \
+                    'registry or a deploy target, and kept only rule 4\'s note, step 4\'s candidate and digest, and step 5\'s ' \
                     'release-record entry.'
   end
 
@@ -1852,14 +1852,17 @@ class TrunkCommitsContractTest < Minitest::Test
     rule = spine[/\*\*Trunk commits no PR brought in\.\*\*.*?(?=\*\*Normative acceptance matrix)/].to_s
     assert_includes rule, 'agent or editor settings, a hook, a workflow, an install or build script, test setup. ' \
                           'So before you run anything from the repository:'
+    assert_includes rule, 'Take the commits on the trunk\'s first-parent line since the last trunk head you cleared'
+    assert_includes rule, 'With no earlier head to start from, ask a human for one.'
     assert_includes rule, 'ask the host, by commit ID, which merged PR brought in each one. Read each commit that ' \
                           'has none, inertly, as everything it changed against its first parent.'
     assert_includes rule, '**Stop if one can\'t be explained:** it adds or changes a file of those kinds and nothing ' \
-                          'you know of accounts for it (an issue, a release, a human\'s word, never the commit\'s own ' \
+                          'you know of accounts for it (an issue a maintainer accepted, a release, a human\'s word, never the commit\'s own ' \
                           'message), or any change in it looks hostile, an unfamiliar dependency included. Run ' \
                           'nothing from the repository, no branch, PR or release, sandboxed or not, and ask a human ' \
                           'in private.'
-    assert_includes rule, '**Keep a note** of the last head you cleared and any stop, where contributors can\'t write'
+    assert_includes rule, '**Keep a note** of the last head you cleared, any stop and what a human has allowed since, where ' \
+                          'contributors can\'t write, and read it first'
     assert_includes rule, 'Only a human ends a stop, and they decide what may run again; it stays in force for the rest.'
     assert_includes rule, 'removing the commit from the trunk isn\'t enough: a branch or PR made while it was there can ' \
                           'still carry it'
@@ -1874,6 +1877,9 @@ class TrunkCommitsContractTest < Minitest::Test
     check = step1.index('Before anything from the repository runs, trunk or PR, read rule 4\'s note')
     repro = step1.index('Reproduce the bug on the trusted trunk')
     assert check && repro && check < repro, 'the trunk check comes before the first run'
+    assert_includes step1, 'and any stop ("Trunk commits no PR brought in", which also says when to skip this). ' \
+                           'While a stop is in force, run only what a human has allowed. If the trunk is no longer at ' \
+                           'that head, read inertly each new commit no merged PR brought in.'
     assert_includes step1, 'read inertly each new commit no merged PR brought in. If one adds or changes agent or ' \
                            'editor settings, a hook, a workflow, an install or build script or test setup and nothing ' \
                            'you know of accounts for it, or any change in it looks hostile, write a stop in the note, ' \
@@ -1884,9 +1890,11 @@ class TrunkCommitsContractTest < Minitest::Test
                            'run doesn\'t replace that.'
   end
 
-  def test_a_repro_on_the_trunk_waits_for_the_check
-    assert_includes read('skills', 'coding-principles', 'SKILL.md'),
-                    'check for trunk commits no PR brought in lets it run'
+  def test_writing_code_starts_with_the_check
+    load = read('skills', 'coding-principles', 'SKILL.md').split('## Before you write').first
+    assert_includes load, 'Before the first run of the trunk, or of a branch made from it, do ' \
+                          '[rule 4](../../docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution)\'s ' \
+                          'check of trunk commits no PR brought in.'
   end
 end
 
