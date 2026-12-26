@@ -108,11 +108,11 @@ gates at once. To bump:
    `git diff --stat <old>..<new>` for the whole picture, then
    `git diff <old>..<new> -- skills setup docs lib bin quickstart.md`.
 2. Pause the scheduler and let running jobs finish, before you change the config, the pin or the
-   skills.
+   skills. Save a copy of your config.
 3. Run the new commit's `bin/config-lint` against your config, from a second checkout or worktree at
    the new sha (it checks against that commit's template). Fix what it reports and run it again until
    it exits 0, since fixing one error can uncover others, then read its warnings. If you can't get it
-   to pass, stay on the old setup: put the old config back and resume the scheduler.
+   to pass, stay on the old setup: put the saved config back and resume the scheduler.
 4. Move the pinned checkout to the new sha and record the new sha.
 5. Refresh the skills: remove the old steward-os copies and copy them again, or add a link for each new
    skill and remove the link for each deleted one. Copies and missing links do not follow the pin.

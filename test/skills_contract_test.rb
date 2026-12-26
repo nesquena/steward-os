@@ -909,16 +909,18 @@ class ProjectShapeContractTest < Minitest::Test
   def test_quickstart_pin_bump_pauses_first_and_lints_clean_before_the_move
     q = read('quickstart.md')
     steps = ['1. Fetch the new commit (`git fetch origin`) in the pinned checkout',
-             '2. Pause the scheduler and let running jobs finish, before you change the config, the pin or the skills.',
+             '2. Pause the scheduler and let running jobs finish, before you change the config, the pin or the skills. ' \
+             'Save a copy of your config.',
              '3. Run the new commit\'s `bin/config-lint` against your config',
              '4. Move the pinned checkout to the new sha and record the new sha.',
+             '5. Refresh the skills: remove the old steward-os copies and copy them again',
              'Resume the scheduler once the skills are refreshed.']
     at = steps.map { |step| q.index(step) }
     assert at.all?, steps.zip(at).inspect
     assert_equal at.sort, at, 'the pin-bump steps are out of order'
     assert_includes q, 'Fix what it reports and run it again until it exits 0, since fixing one error can uncover ' \
                        'others, then read its warnings.'
-    assert_includes q, 'If you can\'t get it to pass, stay on the old setup: put the old config back and resume the ' \
+    assert_includes q, 'If you can\'t get it to pass, stay on the old setup: put the saved config back and resume the ' \
                        'scheduler.'
   end
 
