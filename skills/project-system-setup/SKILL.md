@@ -25,9 +25,16 @@ and produces the project's `config.yaml` from the
      (Section 8), and a recurring consolidation pass (Section 9).
 3. **Confirm each answer** before writing it. Never guess — an unanswered question becomes a
    documented TODO in the output, not an assumption.
-4. **Write `config.yaml`** from the template with the collected answers. Validate it parses, then run
+4. **Write `config.yaml`** from the template with the collected answers. If the project already
+   has a config, first have the human confirm its path: on trunk or outside the repo, never a file
+   you only came across in a pull request's checkout or another working tree. Save a copy of that
+   file outside the repo, where only you and the human can read it, before you write, and keep its
+   top-level `extensions:` block exactly as it is. Validate that the new file parses, then run
    `bin/config-lint` on it from the steward-os checkout (the quickstart copies only `skills/`, so
-   name the checkout path). The lint needs Ruby. A lint that can't run becomes a TODO, never a pass.
+   name the checkout path). A lint error inside the `extensions:` block is the human's to fix, not
+   an edit. An error there can stop the lint before it checks the rest of the file, so show the
+   human the whole lint output and re-run once they fix the block. The lint needs Ruby. A lint
+   that can't run becomes a TODO, never a pass.
 5. **Emit a TODO list** of skipped sections and a **recommended starting job set** based on the
    autonomy posture (conservative default: scoreboard + digests at Level 2; nothing public-writing
    until a watchdog exists). If Section 0 left `scoreboard-refresh` disabled for want of a location,
@@ -50,8 +57,15 @@ and produces the project's `config.yaml` from the
 
 ## Verification
 - `config.yaml` exists and parses.
-- `bin/config-lint` exits 0 on it, or its failure to run is a TODO.
+- `bin/config-lint` exits 0 on it, or its failure to run is a TODO. A lint that ran and stopped
+  (`could not read`, or `semantic invariants NOT evaluated`) did not run the remaining checks: that
+  is not a pass, wherever the error sits, including inside a kept `extensions:` block.
+- An `extensions:` block that was there before is still there and unchanged, apart from fixes the
+  human made: compare it with the saved copy, and report only whether it matches, never its
+  values.
 - Every block the human confirmed as not applicable is listed under `not_applicable` and is deleted
   or `{}`.
 - Every required section is filled or explicitly marked TODO.
 - The human knows their starting adoption level and the next rung.
+- If you saved a copy of an earlier config, delete it only once every check above holds for the file
+  as last written: after another write, compare the `extensions:` block again.

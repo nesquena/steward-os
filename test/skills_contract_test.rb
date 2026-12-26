@@ -793,6 +793,16 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes verification, 'or its failure to run is a TODO'
   end
 
+  # A lint error inside a kept extensions block can stop the lint before its
+  # other phases, so verification must not pass on it.
+  def test_setup_verification_refuses_a_stopped_lint
+    verification = read('skills', 'project-system-setup', 'SKILL.md').split('## Verification').last.gsub(/\s+/, ' ')
+    assert_includes verification, 'A lint that ran and stopped (`could not read`, or ' \
+                                  '`semantic invariants NOT evaluated`) did not run the remaining checks: that ' \
+                                  'is not a pass, wherever the error sits, including inside a kept `extensions:` block.'
+    refute_match(/errors sit inside a kept `extensions:` block and are a TODO/, verification)
+  end
+
   def test_fallback_index_limit_is_stated
     assert_includes section0, "When `issue_capture` is off or marked and no announcements or autoclose job is " \
                               "enabled, the lint doesn't check that the pull index (the divert's last fallback) " \
@@ -1092,6 +1102,32 @@ class ProjectShapeContractTest < Minitest::Test
     q = read('quickstart.md')
     refute_includes q, 'cp -R /path/to/steward-os/skills/* .claude/skills/'
     assert_includes q, 'for d in /path/to/steward-os/skills/*/; do cp -R "${d%/}" .claude/skills/; done'
+  end
+
+  def test_extensions_only_adds_settings
+    assert_includes read('quickstart.md'),
+                    'It only adds settings: anything the template has a key for (a job\'s switch, an output ' \
+                    'destination) is set by that key alone, and nothing in `extensions:` may change an autonomy band, ' \
+                    'a gate or a safety setting.'
+    template = File.read(File.join(ROOT, 'setup', 'config.template.yaml'), encoding: 'UTF-8').gsub(/\s*\n#\s*#\s*/, ' ')
+    assert_includes template, 'It only adds settings: anything this template has a key for is set by that key alone. ' \
+                              'A runtime must not read an autonomy band, a gate or a safety setting from it'
+  end
+
+  def test_setup_keeps_an_extensions_block_and_checks_that_it_did
+    skill = read('skills', 'project-system-setup', 'SKILL.md')
+    assert_includes skill, 'If the project already has a config, first have the human confirm its path: on trunk or ' \
+                           'outside the repo, never a file you only came across in a pull request\'s checkout or ' \
+                           'another working tree. Save a copy of that file outside the repo, where only you and the ' \
+                           'human can read it, before you write, and keep its top-level `extensions:` block exactly ' \
+                           'as it is.'
+    assert_includes skill, 'A lint error inside the `extensions:` block is the human\'s to fix, not an edit.'
+    assert_includes skill.split('## Verification').last,
+                    'An `extensions:` block that was there before is still there and unchanged, apart from fixes the ' \
+                    'human made: compare it with the saved copy, and report only whether it matches, never its values.'
+    assert_includes skill.split('## Verification').last,
+                    'If you saved a copy of an earlier config, delete it only once every check above holds for the ' \
+                    'file as last written: after another write, compare the `extensions:` block again.'
   end
 
   def test_quickstart_maps_github_urls_to_checkout_for_all_runtimes

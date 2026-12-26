@@ -24,7 +24,7 @@ this is the on-ramp: read the model, wire the config, run one loop by hand, then
   The examples use a GitHub repository and the `gh` CLI. Your tracker and host can differ.
   With `gh`, check that it is authenticated (`gh auth status`).
 - Ruby, to run `bin/config-lint` from the steward-os checkout.
-- **Steward checked out locally** (`git clone https://github.com/nesquena/steward-os`) — you'll copy its skills in step 2.
+- **Steward checked out locally** (`git clone https://github.com/nesquena/steward-os`) — you'll copy its skills in, or load them from it, in step 2.
 - An open issue or PR you can practice on.
 
 You do **not** need any autonomy, scheduled jobs, or a chat integration to start. Those come later,
@@ -40,7 +40,8 @@ yet.
 ## 2. Get the skills into your repo
 
 Put Steward's loadable procedures where your agent discovers skills. In Claude Code that's
-`.claude/skills/`:
+`.claude/skills/`. (To add nothing to your repo, see
+[operator-side: nothing in your repo](#operator-side-nothing-in-your-repo).)
 
 ```bash
 # from your project root, with steward-os checked out alongside it
@@ -72,6 +73,35 @@ each session, that file does the loader's job and carries the session's standing
 7. at every level: code from a pull request you can't confirm as trusted doesn't run unless
    `config.yaml` turns that on, and then only in a sandbox
    ([the sandbox](docs/reference/security-spine.md#4-the-sandbox-untrusted-code-execution)).
+
+### Operator-side: nothing in your repo
+
+The alternative to copying skills in: add nothing to the stewarded repo. `config.yaml` and the
+agent's state store live on your machine, which fits the rule in step 3 (config on trunk or outside
+the repo). When you run the setup interview, tell the agent where on your machine to write
+`config.yaml`, or it may write it into the project. Put that path and the checkout's in a user-level
+rules file, so every session finds them.
+
+- **Skills:** load them from a user-level skills directory (in Claude Code, `~/.claude/skills/`): copy
+  the checkout's `skills/*` directories in, or symlink each one so it follows the pin. A runtime with
+  no skill loader uses the rules-file approach above, in that user-level file.
+- **Pin:** read steward-os from a local checkout pinned to a commit. Record the sha somewhere durable,
+  such as next to your config.
+- **State paths** outside the repo are absolute, so `bin/config-lint` can't tell whether they are
+  private. What it warns about depends on your config. With `issue_capture` enabled: the index, the
+  capture paths, and the digest, alarm and security-contact destinations. With it marked not
+  applicable: the index, `alarms_to` and `security_contact`. With neither, and an announcements or
+  issue-autoclose job on: the index alone. It says nothing for other public-writing jobs (such as
+  label-sync) or other paths (such as `trust.ledger_path`). Check the privacy of everything it
+  doesn't name yourself, starting with `alarms_to` and `security_contact`, where a vulnerability
+  report is sent.
+- **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail
+  the lint as unknown keys. It only adds settings: anything the template has a key for (a job's
+  switch, an output destination) is set by that key alone, and nothing in `extensions:` may change
+  an autonomy band, a gate or a safety setting. No skill uses its contents as settings; setup only
+  carries the block over unchanged. The template's rule against secrets in `config.yaml` applies
+  inside it too. Its contents aren't checked for shape or meaning, but they must pass the lint's
+  parse rules (quote dates and times, for example).
 
 **Publishing a package from this repo?** Keep Steward's files out of the package manifest. A file
 list built from a Git pathspec such as `git ls-files '*.md'` matches in subdirectories too, so it

@@ -27,6 +27,9 @@ if ARGV.include?('--help') || ARGV.include?('-h')
   puts BOUNDARY
   puts 'Not checked: keys inside labels.area.map, labels.type.map, and'
   puts 'labels.size.buckets are adopter-defined and are not validated.'
+  puts 'Keys inside extensions (runtime-owned) are not validated, and the lint'
+  puts 'cannot check that a runtime keeps settings the template has a key for, and'
+  puts 'band, gate and safety settings, out of it.'
   puts 'Type and value guards cover only the invariant-bearing keys; every other'
   puts 'key is checked for presence and spelling only.'
   exit 0
