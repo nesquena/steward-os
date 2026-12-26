@@ -1849,16 +1849,24 @@ class TrunkCommitsContractTest < Minitest::Test
     rule = spine[/\*\*Trunk commits no PR brought in\.\*\*.*?(?=\*\*Normative acceptance matrix)/].to_s
     assert_includes rule, 'So before you check out or run a trunk head you haven\'t cleared:'
     assert_includes rule, 'ask the host, by commit ID, which merged PR brought in each one.'
-    assert_includes rule, 'Run nothing from that head, a review\'s trunk runs included, and ask a human in private.'
-    assert_includes rule, 'Skip this where the host blocks direct pushes to the trunk and no account can bypass the block.'
-    assert_includes spine, '| A trunk head you haven\'t cleared holds a commit no merged PR brought in |'
+    assert_includes rule, '**Read each commit that has none**, inertly, as everything it changed against its first parent.'
+    assert_includes rule, 'Run nothing from a held commit or from any commit that contains it, a PR branched from ' \
+                          'that trunk or rebased onto it included, and ask a human in private.'
+    assert_includes rule, 'Skip it where the host blocks direct pushes to the trunk and no account can bypass the block.'
+    assert_includes spine, 'nothing runs from it or from any commit that contains it, PR heads included, until a ' \
+                           'human clears it. |'
   end
 
   def test_deep_review_checks_the_trunk_before_its_first_trunk_run
-    step1 = read('skills', 'pr-deep-review', 'SKILL.md')[/ 1\. \*\*.*?(?= 2\. \*\*)/m].to_s
+    skill = read('skills', 'pr-deep-review', 'SKILL.md')
+    step1 = skill[/ 1\. \*\*.*?(?= 2\. \*\*)/m].to_s
     check = step1.index('Before the trunk is checked out or run, read inertly each commit')
     repro = step1.index('Reproduce the bug on the trusted trunk')
     assert check && repro && check < repro, 'the trunk check comes before the first trunk run'
+    assert_includes step1, 'run nothing from it or from any commit that contains it, this PR\'s head included, and ' \
+                           'ask a human in private'
+    step2 = skill[/ 2\. \*\*.*?(?= 3\. \*\*)/m].to_s
+    assert_includes step2, 'or a head that contains a commit held in step 1, trusted or not).'
   end
 end
 
