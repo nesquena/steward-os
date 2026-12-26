@@ -905,6 +905,23 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes q, 'for d in /path/to/steward-os/skills/*/; do cp -R "${d%/}" .claude/skills/; done'
   end
 
+  # A pin bump pauses before anything changes, lints until clean before the checkout moves, and resumes last.
+  def test_quickstart_pin_bump_pauses_first_and_lints_clean_before_the_move
+    q = read('quickstart.md')
+    steps = ['1. Fetch the new commit (`git fetch origin`) in the pinned checkout',
+             '2. Pause the scheduler and let running jobs finish, before you change the config, the pin or the skills.',
+             '3. Run the new commit\'s `bin/config-lint` against your config',
+             '4. Move the pinned checkout to the new sha and record the new sha.',
+             'Resume the scheduler once the skills are refreshed.']
+    at = steps.map { |step| q.index(step) }
+    assert at.all?, steps.zip(at).inspect
+    assert_equal at.sort, at, 'the pin-bump steps are out of order'
+    assert_includes q, 'Fix what it reports and run it again until it exits 0, since fixing one error can uncover ' \
+                       'others, then read its warnings.'
+    assert_includes q, 'If you can\'t get it to pass, stay on the old setup: put the old config back and resume the ' \
+                       'scheduler.'
+  end
+
   def test_quickstart_maps_github_urls_to_checkout_for_all_runtimes
     q = read('quickstart.md')
     before_no_loader = q.split('**No skill loader?**').first
