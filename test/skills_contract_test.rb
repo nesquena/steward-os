@@ -468,7 +468,8 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes s1, 'An open issue a release already ships (a release tag contains the merge of a PR that ' \
                         'links it as closing, and no revert a release tag contains undid that PR\'s change ' \
                         'unrestored, read as `release-pipeline` step 6 reads one; a tag the host marks pre-release, ' \
-                        'or whose name carries a pre-release suffix such as `-rc.1`, is not a release tag) is ' \
+                        'or whose name carries a pre-release suffix such as `-rc.1`, is not a release tag, and ' \
+                        'neither is a tag that moves from release to release, such as `v1`, `latest` or `stable`) is ' \
                         '**released but open**.'
     assert_includes s1, 'for a repository with no release tag, skip only this released-but-open check'
     refute_includes s1, 'skip a repository that has no release tag'
@@ -481,9 +482,9 @@ class BatchedReleaseContractTest < Minitest::Test
     playbook = read('docs', 'playbooks', 'triage-scoreboard.md')
     assert_includes playbook, 'a flagged item is in the spotlight and nowhere else, except under released but open.'
     assert_includes playbook, 'These lines carry no judgment data and don\'t count as board rows.'
-    assert_includes playbook, 'An open issue a release already ships (a release tag that isn\'t a pre-release ' \
-                              'contains the merge of a PR that links it as closing, and no revert a release tag ' \
-                              'contains undid that PR\'s change unrestored)'
+    assert_includes playbook, 'An open issue a release already ships (a release tag, not a pre-release or a moving ' \
+                              'tag, contains the merge of a PR that links it as closing, and no revert a release ' \
+                              'tag contains undid that PR\'s change unrestored)'
     assert_includes playbook, 'The refresh closes nothing: a human closes the issue or keeps it open on purpose.'
   end
 end

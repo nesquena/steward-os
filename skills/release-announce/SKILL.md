@@ -31,10 +31,10 @@ the agent prepares and a human keys the post. Steward role.
 
 > Precondition: **the content already exists, and the post waits for a shipped release.** This
 > skill *renders* an announcement from the changelog; it never composes original prose. If there's
-> no changelog entry and release tag for this release, stop — there is nothing to announce. Whether
-> `release-pipeline` step 5 has passed is something the job can't see, so it proposes anyway: the
-> human checks it before this skill's step 6, and a row waits until `release-pipeline` step 5 has
-> passed for the release.
+> no changelog entry and release tag for this release, stop — there is nothing to announce. The job
+> doesn't read the [release record](../release-pipeline/SKILL.md#the-release-record), so it proposes
+> whether or not `release-pipeline` step 5 has passed: the human checks that before this skill's
+> step 6, and a row waits until `release-pipeline` step 5 has passed for the release.
 
 > Config: read the release model and changelog from [`config.yaml`](../../setup/config.template.yaml)
 > (`project.release_model`). `autonomy.announcements` is always `C`, and the config lint refuses
@@ -97,7 +97,7 @@ decision row carries a key unique to it, and its decision record names that key.
    the digest users get now against the tested candidate's kept digest, plus any comparison receipt
    `release-pipeline` step 5 requires. Read the kept digest and receipt from where
    `release-pipeline` keeps them, outside anything a contributor can write; never from a PR thread,
-   the changelog or the row. The job can't see `release-pipeline` step 5, so a row it proposes
+   the changelog or the row. The job doesn't check `release-pipeline` step 5, so a row it proposes
    before then waits. The post step refuses on a closed row, or a row that already has a decision
    record: a row takes one decision. It re-renders and compares against the stamp, and refuses on a
    mismatch or on a rejection at that stamp. Immediately before sending, it refuses when the release

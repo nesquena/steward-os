@@ -36,7 +36,8 @@ displaced value once a run has named it, see Pitfalls). Ideal as a scheduled job
    issue a release already ships (a release tag contains the merge of a PR that links it as
    closing, and no revert a release tag contains undid that PR's change unrestored, read as
    `release-pipeline` step 6 reads one; a tag the host marks pre-release, or whose name carries a
-   pre-release suffix such as `-rc.1`, is not a release tag) is **released but open**. It's
+   pre-release suffix such as `-rc.1`, is not a release tag, and neither is a tag that moves from
+   release to release, such as `v1`, `latest` or `stable`) is **released but open**. It's
    discovery for a human, who closes it or keeps it open on purpose; the refresh closes nothing.
 2. **Recompute mechanical dimensions** fresh each run (disposable): CI, conflict state, behind-count,
    size bucket, contributor trust score (computed by [`contributor-trust`](../contributor-trust/SKILL.md)
