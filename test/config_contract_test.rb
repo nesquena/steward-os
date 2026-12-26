@@ -440,9 +440,11 @@ class ExtensionsTest < Minitest::Test
   end
 
   def test_scalar_is_a_type_error_not_an_unknown_key
-    errs = errors_for('extensions' => 5)
-    assert(errs.any? { |v| v.rule == :type_mapping && v.key == 'extensions' }, errs.inspect)
-    refute(errs.any? { |v| v.rule == :unknown_key }, errs.inspect)
+    [5, [], ['a']].each do |value|
+      errs = errors_for('extensions' => value)
+      assert(errs.any? { |v| v.rule == :type_mapping && v.key == 'extensions' }, "#{value.inspect}: #{errs.inspect}")
+      refute(errs.any? { |v| v.rule == :unknown_key }, "#{value.inspect}: #{errs.inspect}")
+    end
   end
 
   def test_typos_stay_unknown_keys

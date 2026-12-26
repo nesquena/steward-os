@@ -96,18 +96,20 @@ the repo). When you run the setup interview, tell the agent where on your machin
   `trust.ledger_path`): check the privacy of each yourself.
 - **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail the
   lint as unknown keys. Skills never read it, and nothing in it may change an autonomy band, a gate or a
-  safety setting.
+  safety setting. The template's rule against secrets in `config.yaml` applies inside it too.
 
 Bumping the pin moves the checkout to a newer commit, which changes every skill, the template and the
 gates at once. To bump:
-1. Read what changed: `git diff --stat <old>..<new>` for the whole picture, then
+1. Fetch the new commit (`git fetch origin`) in the pinned checkout, then read what changed:
+   `git diff --stat <old>..<new>` for the whole picture, then
    `git diff <old>..<new> -- skills setup docs lib bin quickstart.md`.
 2. Run the new commit's `bin/config-lint` against your config, from a second checkout or worktree at
    the new sha (it checks against that commit's template).
 3. Fix what it reports.
-4. Move the pinned checkout to the new sha, pausing the scheduler during the move, and record the new sha.
-5. Refresh the skills: re-copy them, or add a link for each new skill and remove the link for each
-   deleted one. Copies and missing links do not follow the pin.
+4. Pause the scheduler, then move the pinned checkout to the new sha and record the new sha.
+5. Refresh the skills: remove the old steward-os copies and copy them again, or add a link for each new
+   skill and remove the link for each deleted one. Copies and missing links do not follow the pin.
+   Resume the scheduler once the skills are refreshed.
 
 **Publishing a package from this repo?** Keep Steward's files out of the package manifest. A file
 list built from a Git pathspec such as `git ls-files '*.md'` matches in subdirectories too, so it
