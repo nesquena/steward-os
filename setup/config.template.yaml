@@ -155,6 +155,8 @@ scheduled_jobs:                 # start with a few; add as you climb the autonom
 
 # Reserved optional key, shown commented: the template lists real keys only.
 # extensions: {}                # runtime-owned settings for whatever runs the agent: a mapping, or null.
-#                               # The shape check skips its contents; parse rules (duplicate keys etc.) still apply. Skills never
-#                               # read it. A runtime must not read an autonomy band, a gate or a safety
-#                               # setting from it, and the lint cannot check that.
+#                               # It only adds settings: anything this template has a key for is set by
+#                               # that key alone. A runtime must not read an autonomy band, a gate or a
+#                               # safety setting from it, and the lint cannot check either rule. Skills
+#                               # never read it. The shape check skips its contents; the parse rules
+#                               # (duplicate keys, unquoted dates etc.) still apply.

@@ -82,11 +82,12 @@ each session, that file does the loader's job and carries the session's standing
 The alternative to copying skills in: add nothing to the stewarded repo. `config.yaml` and the
 agent's state store live on your machine, which fits the rule in step 3 (config on trunk or outside
 the repo). When you run the setup interview, tell the agent where on your machine to write
-`config.yaml`, or it may write it into the project.
+`config.yaml`, or it may write it into the project. Put that path and the checkout's in a user-level
+rules file, so every session finds them.
 
 - **Skills:** load them from a user-level skills directory (in Claude Code, `~/.claude/skills/`): copy
-  the checkout's `skills/*` directories in, or symlink each one so it follows the pin. A runtime with no skill loader uses the rules-file
-  approach above.
+  the checkout's `skills/*` directories in, or symlink each one so it follows the pin. A runtime with
+  no skill loader uses the rules-file approach above, in that user-level file.
 - **Pin:** read steward-os from a local checkout pinned to a commit. Record the sha somewhere durable,
   such as next to your config.
 - **State paths** outside the repo are absolute, so `bin/config-lint` can't tell whether they are
@@ -97,26 +98,28 @@ the repo). When you run the setup interview, tell the agent where on your machin
   label-sync) or other paths (such as `trust.ledger_path`). Check the privacy of everything it
   doesn't name yourself, starting with `alarms_to` and `security_contact`, where a vulnerability
   report is sent.
-- **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail the
-  lint as unknown keys. Skills never read it, and nothing in it may change an autonomy band, a gate or a
-  safety setting. The template's rule against secrets in `config.yaml` applies inside it too. Its
-  contents aren't checked for shape or meaning, but the whole file still has to parse.
+- **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail
+  the lint as unknown keys. It only adds settings: anything the template has a key for (a job's
+  switch, an output destination) is set by that key alone, and nothing in `extensions:` may change
+  an autonomy band, a gate or a safety setting. Skills never read it. The template's rule against
+  secrets in `config.yaml` applies inside it too. Its contents aren't checked for shape or meaning,
+  but they must pass the lint's parse rules (quote dates and times, for example).
 
 Bumping the pin moves the checkout to a newer commit, which changes every skill, the template and the
-gates at once. To bump:
-1. Fetch the new commit (`git fetch origin`) in the pinned checkout, then read what changed:
-   `git diff --stat <old>..<new>` for the whole picture, then
-   `git diff <old>..<new> -- skills setup docs lib bin quickstart.md`.
-2. Pause the scheduler and let running jobs finish, before you change the config, the pin or the
-   skills. Save a copy of your config.
-3. Run the new commit's `bin/config-lint` against your config, from a second checkout or worktree at
-   the new sha (it checks against that commit's template). Fix what it reports and run it again until
-   it exits 0, since fixing one error can uncover others, then read its warnings. If you can't get it
-   to pass, stay on the old setup: put the saved config back and resume the scheduler.
-4. Move the pinned checkout to the new sha and record the new sha.
-5. Refresh the skills: remove the old steward-os copies and copy them again, or add a link for each new
-   skill and remove the link for each deleted one. Copies and missing links do not follow the pin.
-   Resume the scheduler once the skills are refreshed.
+gates at once. The pin, the config and the skills change together:
+1. **Read.** In the pinned checkout, fetch the new commit (`git fetch origin`) and read everything that
+   changed (`git diff <old>..<new>`).
+2. **Stop.** Pause the scheduler and let running jobs finish. Save a copy of your config.
+3. **Repair.** Run the new commit's `bin/config-lint` against your config, from a second checkout or
+   worktree at the new sha (it checks against that commit's template). Fix what it reports and run it
+   again until it exits 0, since fixing one error can uncover others, then read its warnings.
+4. **Move.** Move the pinned checkout to the new sha and record it. Remove the old steward-os skill
+   copies or links and add the new ones; in a rules file, rebuild the routing table.
+5. **Restart.** Have every agent load the new skills (a new session, where they're read only at
+   launch) and confirm it reads the checkout at the recorded sha. Then resume the scheduler.
+
+If a step fails, go back on all three together: the old sha, its skills and the saved config, loaded
+as in step 5 before you resume.
 
 **Publishing a package from this repo?** Keep Steward's files out of the package manifest. A file
 list built from a Git pathspec such as `git ls-files '*.md'` matches in subdirectories too, so it

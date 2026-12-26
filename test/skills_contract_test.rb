@@ -905,23 +905,42 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes q, 'for d in /path/to/steward-os/skills/*/; do cp -R "${d%/}" .claude/skills/; done'
   end
 
-  # A pin bump pauses before anything changes, lints until clean before the checkout moves, and resumes last.
-  def test_quickstart_pin_bump_pauses_first_and_lints_clean_before_the_move
-    q = read('quickstart.md')
-    steps = ['1. Fetch the new commit (`git fetch origin`) in the pinned checkout',
-             '2. Pause the scheduler and let running jobs finish, before you change the config, the pin or the skills. ' \
-             'Save a copy of your config.',
-             '3. Run the new commit\'s `bin/config-lint` against your config',
-             '4. Move the pinned checkout to the new sha and record the new sha.',
-             '5. Refresh the skills: remove the old steward-os copies and copy them again',
-             'Resume the scheduler once the skills are refreshed.']
-    at = steps.map { |step| q.index(step) }
-    assert at.all?, steps.zip(at).inspect
-    assert_equal at.sort, at, 'the pin-bump steps are out of order'
-    assert_includes q, 'Fix what it reports and run it again until it exits 0, since fixing one error can uncover ' \
-                       'others, then read its warnings.'
-    assert_includes q, 'If you can\'t get it to pass, stay on the old setup: put the saved config back and resume the ' \
-                       'scheduler.'
+  # A pin bump reads everything, pauses before anything changes, lints until clean before the checkout
+  # moves, and resumes only once the agents have the new skills.
+  def test_quickstart_pin_bump_steps_run_in_a_safe_order
+    steps = ['1. **Read.** In the pinned checkout, fetch the new commit (`git fetch origin`) and read everything that ' \
+             'changed (`git diff <old>..<new>`).',
+             '2. **Stop.** Pause the scheduler and let running jobs finish. Save a copy of your config.',
+             '3. **Repair.** Run the new commit\'s `bin/config-lint` against your config, from a second checkout or ' \
+             'worktree at the new sha (it checks against that commit\'s template). Fix what it reports and run it ' \
+             'again until it exits 0, since fixing one error can uncover others, then read its warnings.',
+             '4. **Move.** Move the pinned checkout to the new sha and record it. Remove the old steward-os skill ' \
+             'copies or links and add the new ones; in a rules file, rebuild the routing table.',
+             '5. **Restart.** Have every agent load the new skills (a new session, where they\'re read only at ' \
+             'launch) and confirm it reads the checkout at the recorded sha. Then resume the scheduler.',
+             'If a step fails, go back on all three together: the old sha, its skills and the saved config, loaded ' \
+             'as in step 5 before you resume.']
+    assert_includes read('quickstart.md'), steps.join(' ')
+  end
+
+  def test_extensions_only_adds_settings
+    assert_includes read('quickstart.md'),
+                    'It only adds settings: anything the template has a key for (a job\'s switch, an output ' \
+                    'destination) is set by that key alone, and nothing in `extensions:` may change an autonomy band, ' \
+                    'a gate or a safety setting.'
+    template = File.read(File.join(ROOT, 'setup', 'config.template.yaml'), encoding: 'UTF-8').gsub(/\s*\n#\s*#\s*/, ' ')
+    assert_includes template, 'It only adds settings: anything this template has a key for is set by that key alone. ' \
+                              'A runtime must not read an autonomy band, a gate or a safety setting from it'
+  end
+
+  def test_setup_keeps_an_extensions_block_and_checks_that_it_did
+    skill = read('skills', 'project-system-setup', 'SKILL.md')
+    assert_includes skill, 'If a `config.yaml` already exists, save a copy outside the repo before you write, and keep ' \
+                           'its top-level `extensions:` block exactly as it is; a lint error inside that block is the ' \
+                           'human\'s to fix, not an edit.'
+    assert_includes skill.split('## Verification').last,
+                    'An `extensions:` block that was there before is still there and unchanged, apart from fixes the ' \
+                    'human made: compare it with the saved copy, and report only whether it matches, never its values.'
   end
 
   def test_quickstart_maps_github_urls_to_checkout_for_all_runtimes
