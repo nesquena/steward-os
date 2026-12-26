@@ -101,9 +101,10 @@ rules file, so every session finds them.
 - **`extensions:`** is a top-level key for settings your runtime owns, which would otherwise fail
   the lint as unknown keys. It only adds settings: anything the template has a key for (a job's
   switch, an output destination) is set by that key alone, and nothing in `extensions:` may change
-  an autonomy band, a gate or a safety setting. Skills never read it. The template's rule against
-  secrets in `config.yaml` applies inside it too. Its contents aren't checked for shape or meaning,
-  but they must pass the lint's parse rules (quote dates and times, for example).
+  an autonomy band, a gate or a safety setting. No skill uses its contents as settings; setup only
+  carries the block over unchanged. The template's rule against secrets in `config.yaml` applies
+  inside it too. Its contents aren't checked for shape or meaning, but they must pass the lint's
+  parse rules (quote dates and times, for example).
 
 Bumping the pin moves the checkout to a newer commit, which changes every skill, the template and the
 gates at once. The pin, the config and the skills change together:

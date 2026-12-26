@@ -935,12 +935,16 @@ class ProjectShapeContractTest < Minitest::Test
 
   def test_setup_keeps_an_extensions_block_and_checks_that_it_did
     skill = read('skills', 'project-system-setup', 'SKILL.md')
-    assert_includes skill, 'If a `config.yaml` already exists, save a copy outside the repo before you write, and keep ' \
-                           'its top-level `extensions:` block exactly as it is; a lint error inside that block is the ' \
-                           'human\'s to fix, not an edit.'
+    assert_includes skill, 'If the project already has a config, first have the human confirm its path: on trunk or ' \
+                           'outside the repo, never a file you only came across in a pull request\'s checkout or ' \
+                           'another working tree. Save a copy of that file outside the repo, where only you and the ' \
+                           'human can read it, before you write, and keep its top-level `extensions:` block exactly ' \
+                           'as it is.'
+    assert_includes skill, 'A lint error inside the `extensions:` block is the human\'s to fix, not an edit.'
     assert_includes skill.split('## Verification').last,
                     'An `extensions:` block that was there before is still there and unchanged, apart from fixes the ' \
-                    'human made: compare it with the saved copy, and report only whether it matches, never its values.'
+                    'human made: compare it with the saved copy, and report only whether it matches, never its ' \
+                    'values. Delete the copy only once this holds.'
   end
 
   def test_quickstart_maps_github_urls_to_checkout_for_all_runtimes
