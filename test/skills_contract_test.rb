@@ -1838,6 +1838,30 @@ class ProposalRefsContractTest < Minitest::Test
   end
 end
 
+class TrunkCommitsContractTest < Minitest::Test
+  # A trunk commit that no merged PR brought in is read before that trunk runs. Whitespace-folded.
+  def read(*path)
+    File.read(File.join(ROOT, *path), encoding: 'UTF-8').gsub(/\s+/, ' ')
+  end
+
+  def test_spine_reads_direct_pushes_before_the_trunk_runs
+    spine = read('docs', 'reference', 'security-spine.md')
+    rule = spine[/\*\*Trunk commits no PR brought in\.\*\*.*?(?=\*\*Normative acceptance matrix)/].to_s
+    assert_includes rule, 'So before you check out or run a trunk head you haven\'t cleared:'
+    assert_includes rule, 'ask the host, by commit ID, which merged PR brought in each one.'
+    assert_includes rule, 'Run nothing from that head, a review\'s trunk runs included, and ask a human in private.'
+    assert_includes rule, 'Skip this where the host blocks direct pushes to the trunk and no account can bypass the block.'
+    assert_includes spine, '| A trunk head you haven\'t cleared holds a commit no merged PR brought in |'
+  end
+
+  def test_deep_review_checks_the_trunk_before_its_first_trunk_run
+    step1 = read('skills', 'pr-deep-review', 'SKILL.md')[/ 1\. \*\*.*?(?= 2\. \*\*)/m].to_s
+    check = step1.index('Before the trunk is checked out or run, read inertly each commit')
+    repro = step1.index('Reproduce the bug on the trusted trunk')
+    assert check && repro && check < repro, 'the trunk check comes before the first trunk run'
+  end
+end
+
 class SameClassRoundsContractTest < Minitest::Test
   # Two review rounds finding the same class go to a human with a recommendation. Whitespace-folded.
   def read(*path)
