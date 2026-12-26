@@ -66,7 +66,7 @@ decision row carries a key unique to it, and its decision record names that key.
    - Close an open row that has a decision record, matched by the row's key and not its stamp (a
      retry row shares its stamp with the record it retries). Also close an open row whose release is
      announced, whose stamp has a rejection, or that is superseded: its release is no longer the
-     newest tag, or the stamp steps 2-3 would produce for it now differs.
+     newest release tag (step 2), or the stamp steps 2-3 would produce for it now differs.
    - An accepted record older than the job's interval, for a release that isn't announced and has no
      bot announcement, is a **failed post**: the post failed or never ran. Raise one alarm for it: a
      line in the index naming the record, pushed to `scheduled_jobs.outputs.alarms_to` when that's
@@ -74,7 +74,10 @@ decision row carries a key unique to it, and its decision record names that key.
      isn't alarmed again, whatever rows come and go. Tick the line rather than delete it: a record
      with no alarm line in the index is alarmed again.
 2. **Determine the release to announce.** Read the release model and changelog from config; find the
-   newest release tag. If it's announced → **silent no-op; never re-post.**
+   newest release tag, read as `release-pipeline` step 6 reads one: a tag the host marks
+   pre-release, or whose name carries a pre-release suffix such as `-rc.1`, is not a release tag,
+   and neither is a tag that moves from release to release, such as `v1`, `latest` or `stable`. If
+   it's announced → **silent no-op; never re-post.**
 3. **Render from the changelog — don't write anew.** The announcement is a *templated render* of
    the existing changelog entry plus the version/tag and a link. No new claims, no editorializing
    beyond the template. The changelog is the source of truth for what shipped. The template ends

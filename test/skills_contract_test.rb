@@ -489,6 +489,29 @@ class BatchedReleaseContractTest < Minitest::Test
   end
 end
 
+class AnnouncedReleaseContractTest < Minitest::Test
+  # The announce job proposes only real release tags, and leaves the release record to the human who
+  # checks step 5 before posting. Whitespace-folded, so a re-wrap doesn't break the pin.
+  def announce
+    File.read(File.join(ROOT, 'skills', 'release-announce', 'SKILL.md'), encoding: 'UTF-8').gsub(/[\s>]+/, ' ')
+  end
+
+  def test_a_pre_release_or_moving_tag_is_never_announced
+    assert_includes announce, 'find the newest release tag, read as `release-pipeline` step 6 reads one: a tag ' \
+                              'the host marks pre-release, or whose name carries a pre-release suffix such as ' \
+                              '`-rc.1`, is not a release tag, and neither is a tag that moves from release to ' \
+                              'release, such as `v1`, `latest` or `stable`.'
+    assert_includes announce, 'its release is no longer the newest release tag (step 2)'
+  end
+
+  def test_the_human_checks_step_5_and_the_job_does_not_read_the_record
+    assert_includes announce, 'The job doesn\'t read the [release record]' \
+                              '(../release-pipeline/SKILL.md#the-release-record), so it proposes whether or not ' \
+                              '`release-pipeline` step 5 has passed: the human checks that before this skill\'s ' \
+                              'step 6, and a row waits until `release-pipeline` step 5 has passed for the release.'
+  end
+end
+
 class ReleaseRecordContractTest < Minitest::Test
   # issue-autoclose closes only on a release whose newest step 5 outcome is recorded as verified, waits on
   # no release, routes a release with no verified entry, and the watchdog confirms the cited tag has a
