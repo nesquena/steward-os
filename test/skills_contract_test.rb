@@ -468,7 +468,8 @@ class BatchedReleaseContractTest < Minitest::Test
     assert_includes s1, 'An open issue a release already ships (a release tag contains the merge of a PR that ' \
                         'links it as closing, and no revert a release tag contains undid that PR\'s change ' \
                         'unrestored, read as `release-pipeline` step 6 reads one; a tag the host marks pre-release, ' \
-                        'or whose name carries a pre-release suffix such as `-rc.1`, is not a release tag) is ' \
+                        'or whose name carries a pre-release suffix such as `-rc.1`, is not a release tag, and ' \
+                        'neither is a tag that moves from release to release, such as `v1`, `latest` or `stable`) is ' \
                         '**released but open**.'
     assert_includes s1, 'for a repository with no release tag, skip only this released-but-open check'
     refute_includes s1, 'skip a repository that has no release tag'
@@ -481,10 +482,33 @@ class BatchedReleaseContractTest < Minitest::Test
     playbook = read('docs', 'playbooks', 'triage-scoreboard.md')
     assert_includes playbook, 'a flagged item is in the spotlight and nowhere else, except under released but open.'
     assert_includes playbook, 'These lines carry no judgment data and don\'t count as board rows.'
-    assert_includes playbook, 'An open issue a release already ships (a release tag that isn\'t a pre-release ' \
-                              'contains the merge of a PR that links it as closing, and no revert a release tag ' \
-                              'contains undid that PR\'s change unrestored)'
+    assert_includes playbook, 'An open issue a release already ships (a release tag, not a pre-release or a moving ' \
+                              'tag, contains the merge of a PR that links it as closing, and no revert a release ' \
+                              'tag contains undid that PR\'s change unrestored)'
     assert_includes playbook, 'The refresh closes nothing: a human closes the issue or keeps it open on purpose.'
+  end
+end
+
+class AnnouncedReleaseContractTest < Minitest::Test
+  # The announce job proposes only real release tags, and leaves the release record to the human who
+  # checks step 5 before posting. Whitespace-folded, so a re-wrap doesn't break the pin.
+  def announce
+    File.read(File.join(ROOT, 'skills', 'release-announce', 'SKILL.md'), encoding: 'UTF-8').gsub(/[\s>]+/, ' ')
+  end
+
+  def test_a_pre_release_or_moving_tag_is_never_announced
+    assert_includes announce, 'find the newest release tag, read as `release-pipeline` step 6 reads one: a tag ' \
+                              'the host marks pre-release, or whose name carries a pre-release suffix such as ' \
+                              '`-rc.1`, is not a release tag, and neither is a tag that moves from release to ' \
+                              'release, such as `v1`, `latest` or `stable`.'
+    assert_includes announce, 'its release is no longer the newest release tag (step 2)'
+  end
+
+  def test_the_human_checks_step_5_and_the_job_does_not_read_the_record
+    assert_includes announce, 'The job doesn\'t read the [release record]' \
+                              '(../release-pipeline/SKILL.md#the-release-record), so it proposes whether or not ' \
+                              '`release-pipeline` step 5 has passed: the human checks that before this skill\'s ' \
+                              'step 6, and a row waits until `release-pipeline` step 5 has passed for the release.'
   end
 end
 
