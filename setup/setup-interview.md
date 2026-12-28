@@ -46,8 +46,9 @@ Rules for the marker:
   Marking `issue_capture` exempts nothing from the vulnerability divert, which always needs a
   private destination. The lint then warns about each of the two it can't verify as private (a
   blank value, or the `github-advisory` contact, gets no warning): confirm each destination with the
-  human. When `issue_capture` is off or marked and no announcements or autoclose job is enabled, the
-  lint doesn't check that the pull index (the divert's last fallback) is private: tell the human.
+  human. When no announcements or autoclose job is enabled, confirm the pull index (the divert's last
+  fallback) with them too: with `issue_capture` marked, the lint warns about an index outside the repo
+  but not about one inside a public repo, and with it off, the lint checks neither.
 - "Doesn't apply" is for a block the project never used. A block with history isn't marked: deleting
   it would lose its paths and state, and capture state is the audit trail for diverted
   vulnerabilities. Turn it off instead, with whatever depends on it, so the config still lints. For

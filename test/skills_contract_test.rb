@@ -804,9 +804,10 @@ class ProjectShapeContractTest < Minitest::Test
   end
 
   def test_fallback_index_limit_is_stated
-    assert_includes section0, "When `issue_capture` is off or marked and no announcements or autoclose job is " \
-                              "enabled, the lint doesn't check that the pull index (the divert's last fallback) " \
-                              'is private: tell the human.'
+    assert_includes section0, 'When no announcements or autoclose job is enabled, confirm the pull index (the ' \
+                              "divert's last fallback) with them too: with `issue_capture` marked, the lint warns " \
+                              'about an index outside the repo but not about one inside a public repo, and with it ' \
+                              'off, the lint checks neither.'
   end
 
   def test_template_header_separates_blank_from_marked
@@ -1119,8 +1120,8 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes skill, 'If the project already has a config, first have the human confirm its path: on trunk or ' \
                            'outside the repo, never a file you only came across in a pull request\'s checkout or ' \
                            'another working tree. Save a copy of that file outside the repo, where only you and the ' \
-                           'human can read it, before you write, and keep its top-level `extensions:` block exactly ' \
-                           'as it is.'
+                           'human can read it, before you write.'
+    assert_includes skill, 'Keep the top-level `extensions:` block exactly as it is.'
     assert_includes skill, 'A lint error inside the `extensions:` block is the human\'s to fix, not an edit.'
     assert_includes skill.split('## Verification').last,
                     'An `extensions:` block that was there before is still there and unchanged, apart from fixes the ' \
@@ -1128,6 +1129,27 @@ class ProjectShapeContractTest < Minitest::Test
     assert_includes skill.split('## Verification').last,
                     'If you saved a copy of an earlier config, delete it only once every check above holds for the ' \
                     'file as last written: after another write, compare the `extensions:` block again.'
+  end
+
+  # A re-run that rebuilds the file from the template drops comments and hand
+  # edits, and the saved copy is deleted once verification passes.
+  def test_setup_works_from_an_existing_config_and_shows_every_difference
+    skill = read('skills', 'project-system-setup', 'SKILL.md')
+    assert_includes skill, 'Work from the existing config, not a fresh copy of the template, so comments and hand ' \
+                           'edits stay. Show the human everything that would differ from the saved copy, including ' \
+                           'any value a skipped question would blank or turn off, and write only what they agree to.'
+    assert_includes skill.split('## Verification').last,
+                    'Where there was a config before, the human agreed to every other difference from the saved copy.'
+  end
+
+  # The list's numbers are load-bearing: the operator-side section names items 3 to 7.
+  def test_quickstart_gives_the_operator_side_route_the_session_facts
+    q = read('quickstart.md')
+    items = q.split('**No skill loader?**').last.split('### Operator-side').first
+    ['3. your config\'s path', '4. how the agent reaches your tracker', '5. where drafts', '6. your current level\'s',
+     '7. at every level: code from a pull request'].each { |item| assert_includes items, item }
+    assert_includes q, 'Put the checkout\'s path and items 3 to 7 above in a user-level rules file, so every session ' \
+                       'finds them, and name the repository they apply to: that file can load in your other projects too.'
   end
 
   def test_quickstart_maps_github_urls_to_checkout_for_all_runtimes
