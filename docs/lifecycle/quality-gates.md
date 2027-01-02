@@ -168,7 +168,7 @@ other processes out of its reach: a broken guard can delete real files or stop r
 
 Bring a human the gaps, worst first, and say where a test noted in step 2 might already cover one.
 They decide which gaps are worth a test. Each new test passes on trunk, and fails on its break because
-of that break. A break that shows a real vulnerability on trunk takes
+of that break. A break that points to a suspected vulnerability on trunk takes
 [the divert](../reference/security-spine.md#6-the-vulnerability-divert) instead.
 
 A mutation-testing tool does a broader, mechanical version of this. Starting from what users depend
