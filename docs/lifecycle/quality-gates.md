@@ -144,6 +144,36 @@ or ordering bug wearing a costume.
   signature, go fix it,"* not *"ignored, moving on."* A flake **ledger** that drives root-fixes is a
   better shape than a rerun-classifier.
 
+## Break it on purpose: would the tests notice?
+
+The gates check a change. This checks the suite itself: if something users depend on broke, would a
+test fail? It's optional, and it pays off when a suite is green and people trust it: once for each
+area, and again after big changes there. With only a few tests, write some for the behaviours in step 1
+instead.
+
+1. **List the behaviours that would hurt users most if they broke quietly,** from the docs and the
+   code.
+2. **Run the suite on an unbroken copy,** in the same sandbox the breaks will run in. Note every test
+   that doesn't pass there (it fails, is skipped or isn't part of that run): it can't show whether it
+   would notice a break.
+3. **Break one behaviour at a time,** each in its own fresh copy, with the kind of small mistake a
+   refactor makes. Run the same suite again. The break is caught only when a test that passed in step 2
+   now fails because of it.
+4. **Confirm each break that nothing caught** with a short script that uses the broken behaviour and
+   gives a different result with and without the break. If you can't show a difference, list the break
+   as unconfirmed, not as a gap.
+
+Use [the sandbox](#untrusted-code-execution) even when the code is trusted, and keep the machine's
+other processes out of its reach: a broken guard can delete real files or stop real programs.
+
+Bring a human the gaps, worst first, and say where a test noted in step 2 might already cover one.
+They decide which gaps are worth a test. Each new test passes on trunk, and fails on its break because
+of that break. A break that shows a real vulnerability on trunk takes
+[the divert](../reference/security-spine.md#6-the-vulnerability-divert) instead.
+
+A mutation-testing tool does a broader, mechanical version of this. Starting from what users depend
+on keeps the list short enough to act on.
+
 ## Untrusted-code execution
 
 Gates 1, 4, and 5 all *run* the PR's code: the suite (with any differential), the driven
